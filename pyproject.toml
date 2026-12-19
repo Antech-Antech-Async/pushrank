@@ -25,6 +25,12 @@ dev = [
     "ruff>=0.5.0",
 ]
 
+[project.urls]
+Homepage = "https://push-rank.com"
+Documentation = "https://push-rank.com/docs"
+Repository = "https://github.com/Antech-Antech-Async/pushrank"
+Issues = "https://github.com/Antech-Antech-Async/pushrank/issues"
+
 [project.scripts]
 pushrank = "pushrank.cli:main"
 
