@@ -2,6 +2,8 @@
 
 # PushRank
 
+<img src="docs/assets/banner-pushrank.png" alt="PushRank — The Collaborative Partner for Your Job Applications" width="100%">
+
 ### Tailor your CV to any job description, with a deterministic gate as the judge
 
 Keep one local Master Profile Vault, let your AI agent (Codex, Claude, Cursor, T3 Code) or standalone CLI draft against a job description, enforce seven deterministic anti-overclaim locks over every bullet, and compile ATS-readable LaTeX/PDF resumes with automated layout and text-extraction QA.
