@@ -1,0 +1,68 @@
+{
+  "target_role": "Backend Engineer",
+  "target_company": "Global Payments Example",
+  "template": "harvard",
+  "paper_size": "letter",
+  "target_pages": 1,
+  "summary": "Backend Engineer specializing in Python FastAPI payment APIs, PostgreSQL optimization, and automated pytest delivery pipelines.",
+  "skills": {
+    "Languages & Frameworks": ["Python", "FastAPI", "SQL", "TypeScript"],
+    "Data & Infrastructure": ["PostgreSQL", "Docker", "GitHub Actions", "SQLite"],
+    "Testing & Delivery": ["pytest", "REST API", "Git", "CI/CD"]
+  },
+  "experience": [
+    {
+      "entry_id": "exp-1",
+      "bullets": [
+        {
+          "text": "Built and maintained Python FastAPI payment API services serving 500K monthly transactions.",
+          "evidence_ids": ["exp-1-ev-1"]
+        },
+        {
+          "text": "Assisted with PostgreSQL database migrations and optimized settlement reporting query indexes.",
+          "evidence_ids": ["exp-1-ev-2"]
+        },
+        {
+          "text": "Wrote 12 automated pytest unit test suites for payment endpoints, reducing release bugs by 30%.",
+          "evidence_ids": ["exp-1-ev-3"]
+        }
+      ]
+    },
+    {
+      "entry_id": "exp-2",
+      "bullets": [
+        {
+          "text": "Containerized internal services with Docker and supported CI/CD workflows using GitHub Actions.",
+          "evidence_ids": ["exp-2-ev-1"]
+        }
+      ]
+    }
+  ],
+  "leadership": [
+    {
+      "entry_id": "lead-1",
+      "bullets": [
+        {
+          "text": "Coordinated 6 technical workshops for 180+ attendees covering API testing and open-source workflows.",
+          "evidence_ids": ["lead-1-ev-1"]
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "entry_id": "proj-1",
+      "bullets": [
+        {
+          "text": "Built a prototype Python and SQLite CLI reconciliation tool validating 10,000 synthetic settlement rows in under 2 seconds.",
+          "evidence_ids": ["proj-1-ev-1"]
+        }
+      ]
+    }
+  ],
+  "education_ids": ["edu-1"],
+  "honor_ids": ["honor-1"],
+  "credential_ids": ["cred-1"],
+  "include_languages": true,
+  "human_approved": true
+}

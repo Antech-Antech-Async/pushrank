@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dev tools & package (zero runtime deps)
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest ruff
+          pip install --no-deps .
+      - name: Lint
+        run: ruff check src tests _build_backend.py
+      - name: Test (zero API keys)
+        run: pytest tests/ -v

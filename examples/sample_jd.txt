@@ -1,0 +1,8 @@
+Senior Backend Engineer — Global Payments Platform
+
+Requirements:
+- Build and maintain Python FastAPI backend services for payment processing
+- Support PostgreSQL database migrations and query optimization
+- Write automated unit tests with pytest and maintain CI/CD pipelines with Docker and GitHub Actions
+- Plan go-to-market partner integrations and technical documentation
+- Operate Kubernetes clusters on AWS
