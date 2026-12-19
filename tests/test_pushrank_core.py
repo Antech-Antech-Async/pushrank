@@ -257,7 +257,8 @@ def test_all_three_templates_render_and_compile_if_tex_installed(tmp_path: Path)
 # --- 4. MCP Server End-to-End Flow (Zero BYOK Needed!) ---
 
 
-def test_mcp_server_end_to_end_confirmation_and_build(tmp_path: Path):
+def test_mcp_server_end_to_end_confirmation_and_build(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
     profile_path = tmp_path / "profile.json"
     profile_path.write_text(
         json.dumps(build_synthetic_sample_profile(), indent=2), encoding="utf-8"
