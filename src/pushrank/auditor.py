@@ -1,4 +1,4 @@
-"""Deterministic Anti-Overclaim Audit Gate (Identity, Metric, Tool, Escalation, Exclusion Locks)."""
+"""Deterministic Anti-Overclaim Audit Gate (8 Locks + Hireability Quality Lint)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,12 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
-from pushrank.matcher import detect_tools_in_text, term_matches
+from pushrank.matcher import (
+    detect_domain_entities_in_text,
+    detect_tools_in_text,
+    entity_matches_source,
+    term_matches,
+)
 from pushrank.schema import Profile, ResumeSpec, SelectedRoleBlock
 
 _METRIC_RE = re.compile(
@@ -138,6 +143,316 @@ _PLACEHOLDER_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
+# Metric context domains (bilingual EN/ID) to catch unit/domain swaps like "12 unit tests" -> "12 microservices"
+_METRIC_CONTEXT_DOMAINS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "time_short",
+        (
+            "ms",
+            "millisecond",
+            "milliseconds",
+            "sec",
+            "secs",
+            "second",
+            "seconds",
+            "detik",
+            "min",
+            "mins",
+            "minute",
+            "minutes",
+            "menit",
+            "hr",
+            "hrs",
+            "hour",
+            "hours",
+            "jam",
+        ),
+    ),
+    (
+        "time_long",
+        (
+            "day",
+            "days",
+            "hari",
+            "week",
+            "weeks",
+            "minggu",
+            "month",
+            "months",
+            "bulan",
+            "year",
+            "years",
+            "tahun",
+        ),
+    ),
+    (
+        "test_qa",
+        (
+            "test",
+            "tests",
+            "suite",
+            "suites",
+            "pengujian",
+            "testcase",
+            "testcases",
+            "case",
+            "cases",
+            "check",
+            "checks",
+        ),
+    ),
+    (
+        "service_system",
+        (
+            "service",
+            "services",
+            "microservice",
+            "microservices",
+            "layanan",
+            "server",
+            "servers",
+            "cluster",
+            "clusters",
+            "node",
+            "nodes",
+            "database",
+            "databases",
+            "instance",
+            "instances",
+            "container",
+            "containers",
+        ),
+    ),
+    (
+        "people_org",
+        (
+            "person",
+            "people",
+            "orang",
+            "engineer",
+            "engineers",
+            "developer",
+            "developers",
+            "member",
+            "members",
+            "anggota",
+            "organizer",
+            "organizers",
+            "staff",
+            "karyawan",
+            "employee",
+            "employees",
+            "attendee",
+            "attendees",
+            "peserta",
+            "participant",
+            "participants",
+            "user",
+            "users",
+            "pengguna",
+            "customer",
+            "customers",
+            "client",
+            "clients",
+            "pelanggan",
+            "vendor",
+            "vendors",
+            "partner",
+            "partners",
+            "mitra",
+            "student",
+            "students",
+            "mahasiswa",
+            "team",
+            "teams",
+            "tim",
+            "patient",
+            "patients",
+            "pasien",
+        ),
+    ),
+    (
+        "volume_records",
+        (
+            "row",
+            "rows",
+            "baris",
+            "record",
+            "records",
+            "transaction",
+            "transactions",
+            "transaksi",
+            "request",
+            "requests",
+            "event",
+            "events",
+            "acara",
+            "document",
+            "documents",
+            "dokumen",
+            "ticket",
+            "tickets",
+            "report",
+            "reports",
+            "laporan",
+            "presentation",
+            "presentations",
+            "presentasi",
+            "template",
+            "templates",
+            "workshop",
+            "workshops",
+            "shipment",
+            "shipments",
+            "order",
+            "orders",
+            "invoice",
+            "invoices",
+            "claim",
+            "claims",
+            "batch",
+            "batches",
+            "endpoint",
+            "endpoints",
+        ),
+    ),
+    (
+        "industrial_physical",
+        (
+            "line",
+            "lines",
+            "lini",
+            "plant",
+            "plants",
+            "pabrik",
+            "factory",
+            "factories",
+            "machine",
+            "machines",
+            "mesin",
+            "sku",
+            "skus",
+            "warehouse",
+            "warehouses",
+            "gudang",
+            "pallet",
+            "pallets",
+            "ton",
+            "tons",
+            "kg",
+            "kilogram",
+            "liter",
+            "liters",
+            "mw",
+            "kw",
+        ),
+    ),
+    (
+        "financial",
+        (
+            "dollar",
+            "dollars",
+            "rupiah",
+            "revenue",
+            "pendapatan",
+            "budget",
+            "anggaran",
+            "cost",
+            "costs",
+            "biaya",
+            "savings",
+            "sales",
+            "penjualan",
+            "arr",
+            "mrr",
+            "gmv",
+            "profit",
+        ),
+    ),
+)
+
+# High-risk prestige & commercial-scale qualifiers that LLMs frequently fabricate
+_PRESTIGE_QUALIFIERS: dict[str, tuple[str, ...]] = {
+    "fortune 500": ("fortune 500",),
+    "fortune 100": ("fortune 100",),
+    "tier-1": ("tier-1", "tier 1"),
+    "tier 1": ("tier-1", "tier 1"),
+    "enterprise-wide": ("enterprise-wide", "enterprise wide", "skala enterprise"),
+    "global enterprise": ("global enterprise", "enterprise global"),
+    "multinational": ("multinational", "multinasional"),
+    "c-suite": ("c-suite", "c suite", "direksi"),
+    "board-level": ("board-level", "board level", "dewan direksi"),
+    "executive board": ("executive board", "dewan direksi"),
+    "banking clients": ("banking", "perbankan", "bank"),
+    "government clients": ("government", "pemerintah", "kementerian"),
+    "nationwide": ("nationwide", "nasional", "seluruh indonesia"),
+    "million-dollar": ("million-dollar", "million dollar", "jutaan dolar"),
+    "multi-million": ("multi-million", "multi million", "jutaan dolar"),
+    "zero-downtime": ("zero-downtime", "zero downtime", "tanpa downtime"),
+    "patent-pending": ("patent-pending", "patent", "paten"),
+    "award-winning": ("award-winning", "award", "penghargaan", "juara"),
+    "industry-leading": ("industry-leading",),
+    "mission-critical": ("mission-critical", "mission critical"),
+}
+
+_INTERNAL_SCOPE_MARKERS: tuple[str, ...] = (
+    "internal",
+    "campus",
+    "kampus",
+    "academic",
+    "akademik",
+    "student",
+    "mahasiswa",
+    "synthetic",
+    "sintetis",
+    "coursework",
+    "tugas kuliah",
+    "tim operasional",
+    "tim internal",
+)
+
+_EXTERNAL_COMMERCIAL_MARKERS: tuple[str, ...] = (
+    "customer",
+    "pelanggan",
+    "client",
+    "klien",
+    "commercial",
+    "komersial",
+    "paying",
+    "berbayar",
+    "enterprise",
+    "b2b",
+    "b2c",
+    "public",
+    "publik",
+    "external",
+    "eksternal",
+)
+
+_EXTERNAL_AUDIENCE_CLAIMS: tuple[str, ...] = (
+    "customer-facing",
+    "paying customers",
+    "enterprise clients",
+    "commercial clients",
+    "b2b clients",
+    "b2c users",
+    "public production",
+)
+
+_WEAK_OPENING_CLICHES: tuple[str, ...] = (
+    "responsible for",
+    "duties included",
+    "tasked with",
+    "worked on",
+    "helped with",
+    "bertanggung jawab atas",
+)
+
+_STANDARD_NUMBER_RE = re.compile(
+    r"\b(?:ISO|SOC|IEC|ASTM|IFRS)\s*\d{1,5}(?:-\d+)?\b",
+    flags=re.IGNORECASE,
+)
+
 
 @dataclass(frozen=True)
 class AuditViolation:
@@ -238,28 +553,68 @@ def _normalize_metric(raw: str) -> tuple[str, float | None, str]:
 
 def extract_metrics(text: str) -> list[tuple[str, float | None, str]]:
     out: list[tuple[str, float | None, str]] = []
-    for m in _METRIC_RE.finditer(text or ""):
-        raw = m.group(0).strip()
-        if raw:
-            out.append(_normalize_metric(raw))
+    for raw, val, unit, _ctx in extract_metrics_with_context(text):
+        out.append((raw, val, unit))
     return out
 
 
-def _metric_supported(
-    metric: tuple[str, float | None, str],
-    evidence_metrics: list[tuple[str, float | None, str]],
-) -> bool:
-    raw, val, unit = metric
-    for ev_raw, ev_val, ev_unit in evidence_metrics:
+def _classify_metric_context(text: str, start: int, end: int, unit: str) -> str:
+    if unit == "currency":
+        return "financial"
+    if unit in ("percent", "multiplier"):
+        return ""
+    # Inspect tight adjacent window (2 words before, 3 words after) to bind metric to its subject
+    left_words = re.findall(r"[a-z]+", text[:start].lower())[-2:]
+    right_words = re.findall(r"[a-z]+", text[end:].lower())[:3]
+    # Prioritize right-hand noun (e.g. "12 microservices", "2 seconds"), then left-hand context
+    for word in right_words + list(reversed(left_words)):
+        for domain, keywords in _METRIC_CONTEXT_DOMAINS:
+            if word in keywords:
+                return domain
+    return ""
+
+
+def extract_metrics_with_context(text: str) -> list[tuple[str, float | None, str, str]]:
+    """Extract (raw, normalized_value, unit, context_domain) while ignoring standard-code numbers (e.g. ISO 9001)."""
+    src = text or ""
+    excluded_spans: list[tuple[int, int]] = [
+        (m.start(), m.end()) for m in _STANDARD_NUMBER_RE.finditer(src)
+    ]
+    out: list[tuple[str, float | None, str, str]] = []
+    for m in _METRIC_RE.finditer(src):
+        if any(s <= m.start() and m.end() <= e for s, e in excluded_spans):
+            continue
+        raw = m.group(0).strip()
+        if raw:
+            cleaned, val, unit = _normalize_metric(raw)
+            ctx = _classify_metric_context(src, m.start(), m.end(), unit)
+            out.append((cleaned, val, unit, ctx))
+    return out
+
+
+def _metric_match_status(
+    metric: tuple[str, float | None, str, str],
+    evidence_metrics: list[tuple[str, float | None, str, str]],
+) -> str:
+    """Return 'ok', 'context_mismatch', or 'missing'."""
+    raw, val, unit, ctx = metric
+    value_matched = False
+    for ev_raw, ev_val, ev_unit, ev_ctx in evidence_metrics:
+        same_val = False
         if raw.lower() == ev_raw.lower():
-            return True
-        if val is not None and ev_val is not None and val == ev_val:
+            same_val = True
+        elif val is not None and ev_val is not None and val == ev_val:
             if unit in ("percent", "multiplier") or ev_unit in ("percent", "multiplier"):
                 if unit == ev_unit:
-                    return True
+                    same_val = True
             else:
-                return True
-    return False
+                same_val = True
+        if not same_val:
+            continue
+        value_matched = True
+        if not ctx or not ev_ctx or ctx == ev_ctx:
+            return "ok"
+    return "context_mismatch" if value_matched else "missing"
 
 
 def _check_excluded(text: str, excluded: list[str], overrides: set[str]) -> str | None:
@@ -346,9 +701,13 @@ def audit_resume_spec(
                 )
             )
 
-    # 2. Validate Skills in spec against Master Profile (no invented tools in Skills section)
+    # 2. Validate Skills in spec against Master Profile (no invented tech tools or domain entities)
+    entry_meta_corpus = [
+        f"{e.role} {e.organization}".lower() for e in (*profile.experience, *profile.leadership)
+    ] + [f"{p.name} {p.project_type}".lower() for p in profile.projects]
     all_confirmed_text = " ".join(
         [profile_skills_corpus]
+        + entry_meta_corpus
         + [ev.text.lower() for _, _, ev in ev_index.values() if ev.confirmed]
     )
     for cat, items in spec.skills.items():
@@ -362,6 +721,19 @@ def audit_resume_spec(
                             location=f"skills.{cat}",
                             message=(
                                 f"Tool/skill '{tool}' in skills.{cat} is not backed by "
+                                "your Master Profile Vault."
+                            ),
+                        )
+                    )
+            for entity in detect_domain_entities_in_text(skill_item):
+                if not entity_matches_source(entity, all_confirmed_text):
+                    errors.append(
+                        AuditViolation(
+                            code="ungrounded_domain_entity",
+                            severity="error",
+                            location=f"skills.{cat}",
+                            message=(
+                                f"Domain standard/entity '{entity}' in skills.{cat} is not backed by "
                                 "your Master Profile Vault."
                             ),
                         )
@@ -463,6 +835,8 @@ def audit_resume_spec(
                         message=f"Entry '{entry_label}' has no bullets selected.",
                     )
                 )
+
+            opener_counts: dict[str, int] = {}
 
             for b_idx, bullet in enumerate(block.bullets, start=1):
                 loc = f"{section_name}.{block.entry_id}.bullet[{b_idx}]"
@@ -573,10 +947,11 @@ def audit_resume_spec(
                 source_lower = source_corpus.lower()
                 bullet_lower = bullet.text.lower()
 
-                # Metric Lock: every number/metric in bullet must appear in cited evidence
-                ev_metrics = extract_metrics(source_corpus)
-                for metric in extract_metrics(bullet.text):
-                    if not _metric_supported(metric, ev_metrics):
+                # Lock 2: Context/Unit-Aware Metric Lock
+                ev_metrics = extract_metrics_with_context(source_corpus)
+                for metric in extract_metrics_with_context(bullet.text):
+                    m_status = _metric_match_status(metric, ev_metrics)
+                    if m_status == "missing":
                         errors.append(
                             AuditViolation(
                                 code="ungrounded_metric",
@@ -589,8 +964,22 @@ def audit_resume_spec(
                                 source_quote=cited_quotes[0],
                             )
                         )
+                    elif m_status == "context_mismatch":
+                        errors.append(
+                            AuditViolation(
+                                code="metric_context_mismatch",
+                                severity="error",
+                                location=loc,
+                                message=(
+                                    f"Metric '{metric[0]}' matches a number in evidence, but its "
+                                    f"measurement domain ('{metric[3]}') contradicts cited evidence "
+                                    f"({', '.join(bullet.evidence_ids)})."
+                                ),
+                                source_quote=cited_quotes[0],
+                            )
+                        )
 
-                # Unlisted-Tool / Tech-Invention Guard (Fixes Probe 2!)
+                # Lock 3: Unlisted-Tool / Tech-Invention Guard
                 for tool in detect_tools_in_text(bullet.text):
                     if not term_matches(tool, source_lower):
                         errors.append(
@@ -606,7 +995,23 @@ def audit_resume_spec(
                             )
                         )
 
-                # Role-Escalation Guard (broadened verbs, fixes Probe 2!)
+                # Lock 4: Domain-Agnostic Entity, Standard & Acronym Guard (ISO 9001, SCADA, HIPAA, IFRS, etc.)
+                for entity in detect_domain_entities_in_text(bullet.text):
+                    if not entity_matches_source(entity, source_lower):
+                        errors.append(
+                            AuditViolation(
+                                code="ungrounded_domain_entity",
+                                severity="error",
+                                location=loc,
+                                message=(
+                                    f"Domain standard/entity '{entity}' is not present in cited "
+                                    f"evidence ({', '.join(bullet.evidence_ids)})."
+                                ),
+                                source_quote=cited_quotes[0],
+                            )
+                        )
+
+                # Lock 5: Role-Escalation Guard
                 has_leadership_src = any(
                     _word_present(m, source_lower) for m in _LEADERSHIP_MARKERS
                 )
@@ -634,7 +1039,7 @@ def audit_resume_spec(
                             )
                             break
 
-                # Scope-vs-Outcome Guard (e.g., 'served 500K users' != 'grew users to 500K')
+                # Lock 6: Scope-vs-Outcome Guard (e.g., 'served 500K users' != 'grew users to 500K')
                 has_scope_src = any(_word_present(m, source_lower) for m in _SCOPE_ONLY_MARKERS)
                 has_growth_src = any(_word_present(m, source_lower) for m in _GROWTH_OUTCOME_VERBS)
                 if has_scope_src and not has_growth_src:
@@ -654,7 +1059,7 @@ def audit_resume_spec(
                             )
                             break
 
-                # Concept/Prototype -> Production Launch Guard (for projects)
+                # Lock 7a: Concept/Prototype -> Production Launch Guard (for projects)
                 if section_name == "projects" and getattr(entry, "status", "production") in {
                     "concept",
                     "prototype",
@@ -670,6 +1075,100 @@ def audit_resume_spec(
                                     "cannot claim commercial or production launch."
                                 ),
                                 source_quote=cited_quotes[0],
+                            )
+                        )
+
+                # Lock 7b: Prestige & Audience-Inversion Qualifier Guard
+                for qualifier, src_equivalents in _PRESTIGE_QUALIFIERS.items():
+                    if qualifier in bullet_lower and not any(
+                        eq in source_lower for eq in src_equivalents
+                    ):
+                        errors.append(
+                            AuditViolation(
+                                code="ungrounded_claim_qualifier",
+                                severity="error",
+                                location=loc,
+                                message=(
+                                    f"Prestige/scale qualifier '{qualifier}' is not backed by "
+                                    f"cited evidence ({', '.join(bullet.evidence_ids)})."
+                                ),
+                                source_quote=cited_quotes[0],
+                            )
+                        )
+                        break
+
+                has_internal_src = any(m in source_lower for m in _INTERNAL_SCOPE_MARKERS)
+                has_external_src = any(m in source_lower for m in _EXTERNAL_COMMERCIAL_MARKERS)
+                if has_internal_src and not has_external_src:
+                    for ext_claim in _EXTERNAL_AUDIENCE_CLAIMS:
+                        if ext_claim in bullet_lower:
+                            errors.append(
+                                AuditViolation(
+                                    code="ungrounded_claim_qualifier",
+                                    severity="error",
+                                    location=loc,
+                                    message=(
+                                        f"External/commercial audience claim '{ext_claim}' contradicts "
+                                        f"internal/academic source evidence ('{cited_quotes[0]}')."
+                                    ),
+                                    source_quote=cited_quotes[0],
+                                )
+                            )
+                            break
+
+                # Non-blocking Hireability & Readability Lints (never alters truth gate)
+                stripped_bullet = bullet.text.strip()
+                if any(bullet_lower.startswith(cliche) for cliche in _WEAK_OPENING_CLICHES):
+                    warnings.append(
+                        AuditViolation(
+                            code="weak_opening_cliche",
+                            severity="warning",
+                            location=loc,
+                            message=(
+                                "Bullet opens with passive filler ('responsible for' / 'worked on'). "
+                                "Prefer a direct, authority-accurate action verb."
+                            ),
+                            source_quote=cited_quotes[0],
+                        )
+                    )
+                if len(stripped_bullet) > 220:
+                    warnings.append(
+                        AuditViolation(
+                            code="bullet_too_long",
+                            severity="warning",
+                            location=loc,
+                            message=(
+                                f"Bullet is {len(stripped_bullet)} characters (>220). "
+                                "Tighten to 1-2 lines for recruiter scannability."
+                            ),
+                        )
+                    )
+                elif len(stripped_bullet) < 28:
+                    warnings.append(
+                        AuditViolation(
+                            code="bullet_too_short",
+                            severity="warning",
+                            location=loc,
+                            message=(
+                                f"Bullet is very short ({len(stripped_bullet)} chars); "
+                                "consider adding concrete verified scope or method."
+                            ),
+                        )
+                    )
+                first_word_m = re.match(r"([a-z]+)", bullet_lower)
+                if first_word_m:
+                    opener = first_word_m.group(1)
+                    opener_counts[opener] = opener_counts.get(opener, 0) + 1
+                    if opener_counts[opener] == 3:
+                        warnings.append(
+                            AuditViolation(
+                                code="duplicate_bullet_opener",
+                                severity="warning",
+                                location=f"{section_name}.{block.entry_id}",
+                                message=(
+                                    f"Entry '{entry_label}' starts 3+ bullets with '{opener}'. "
+                                    "Vary action verbs without escalating authority."
+                                ),
                             )
                         )
 

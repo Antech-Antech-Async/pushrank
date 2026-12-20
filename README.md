@@ -6,18 +6,18 @@
 
 ### Tailor your CV to any job description, with a deterministic gate as the judge
 
-Keep one local Master Profile Vault, let your AI agent (Codex, Claude, Cursor, T3 Code) or standalone CLI draft against a job description, enforce seven deterministic anti-overclaim locks over every bullet, and compile ATS-readable LaTeX/PDF resumes with automated layout and text-extraction QA.
+Keep one local Master Profile Vault, let your AI agent (Codex, Claude, Cursor, T3 Code) or standalone CLI draft against a job description, enforce eight deterministic anti-overclaim locks over every bullet, record immutable submission snapshots in an Application Ledger, and compile ATS-readable LaTeX/PDF resumes with automated layout and text-extraction QA.
 
 <p>
   <a href="https://push-rank.com"><img src="https://img.shields.io/badge/Website-push--rank.com-3957ED?style=for-the-badge&labelColor=171717" alt="Website: push-rank.com"></a>
   <a href="https://push-rank.com/docs"><img src="https://img.shields.io/badge/Docs-BoardUI_Wiki-2D46C8?style=for-the-badge&labelColor=171717" alt="Documentation Wiki"></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B_%C2%B7_Zero_Deps-059669?style=for-the-badge&labelColor=171717" alt="Python 3.11+ Zero Dependencies"></a>
-  <a href="#what-the-audit-gate-enforces"><img src="https://img.shields.io/badge/Audit_Gate-7_Deterministic_Locks-0f766e?style=for-the-badge&labelColor=171717" alt="7 Deterministic Audit Locks"></a>
+  <a href="docs/METHODOLOGY.md"><img src="https://img.shields.io/badge/Audit_Gate-8_Locks_%C2%B7_100%25_Symbolic_F1-0f766e?style=for-the-badge&labelColor=171717" alt="8 Deterministic Audit Locks"></a>
   <a href="#working-with-ai-agents-mcp--skillmd"><img src="https://img.shields.io/badge/Protocol-MCP_stdio_%2B_CLI-3957ED?style=for-the-badge&labelColor=171717" alt="MCP stdio + CLI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge&labelColor=171717" alt="License: Apache 2.0"></a>
 </p>
 
-[Overview](#architecture--workflow-layers) · [Highlights](#highlights) · [Quick Start](#quick-start) · [How It Works](#how-it-works) · [Audit Gate](#what-the-audit-gate-enforces) · [MCP & Agents](#working-with-ai-agents-mcp--skillmd) · [Templates & QA](#latex-templates-pagination--visual-qa) · [Vault & Privacy](#master-profile-vault--privacy-boundary) · [CLI & BYOK](#standalone-cli--optional-byok) · [Verification](#verification--adversarial-tests) · [Repository](#repository) · [Cite](#citation)
+[Overview](#architecture--workflow-layers) · [Highlights](#highlights) · [Quick Start](#quick-start) · [How It Works](#how-it-works) · [Audit Gate](#what-the-audit-gate-enforces) · [Methodology & Eval](docs/METHODOLOGY.md) · [MCP & Agents](#working-with-ai-agents-mcp--skillmd) · [Templates & QA](#latex-templates-pagination--visual-qa) · [CLI & BYOK](#standalone-cli--optional-byok) · [Verification](#verification--adversarial-tests) · [Repository](#repository) · [Cite](#citation)
 
 </div>
 
@@ -116,7 +116,8 @@ flowchart LR
 | **Pure Python 3.11+, zero runtime dependencies** | Ships with `dependencies = []` and a custom stdlib PEP 517 build backend ([`_build_backend.py`](_build_backend.py)). No PyPI supply-chain bloat, no framework lock-in, installs in seconds. |
 | **Agent-native MCP server (`stdio`) + `SKILL.md` kit** | Exposes 6 JSON-RPC 2.0 tools (`init_profile`, `get_profile`, `analyze_job_gap`, `save_evidence`, `audit_draft`, `build_resume`) and 1 turnkey prompt (`tailor_cv`) supporting MCP protocol versions `2025-03-26` and `2024-11-05`. Zero BYOK setup needed when connected to Codex, Claude Desktop, Claude Code, Cursor, or T3 Code. |
 | **One-command safe host registration** | `pushrank setup-agent --target codex\|claude\|cursor --apply` installs `SKILL.md` and safely merges the `pushrank` MCP entry into existing TOML/JSON host configs without overwriting your other MCP servers. |
-| **7 deterministic anti-overclaim locks** | Enforces Identity Lock, Metric Lock, Unlisted-Tool Guard, Role-Escalation Guard, Scope-vs-Outcome Guard, Project Status Guard, and Exclusion/Placeholder Lock before a single `.tex` line is written. Every violation cites its exact `location` and `source_quote`. |
+| **8 deterministic anti-overclaim locks + hireability lint** | Enforces Identity, Context-Aware Metric, Tech Tool, Cross-Domain Standard/Acronym (`ISO 9001`, `SCADA`, `HIPAA`, `IFRS 16`, `Six Sigma`), Role-Escalation, Scope-vs-Outcome, Project Status & Prestige/Audience, and Exclusion/Placeholder locks before rendering, plus non-blocking recruiter readability lints. |
+| **Application Ledger for interview traceability** | Every successful build snapshots `cv_spec.json` and appends an immutable SHA-256 record to `~/.pushrank/applications/ledger.json` (`pushrank history` / MCP `list_applications`) so you know exactly which claims were sent to each employer weeks later. |
 | **Bilingual-safe verification (ID ↔ EN)** | Replaces brittle lexical-overlap heuristics with structural locks: honest Indonesian-to-English translations (including non-tech Finance/Ops roles) pass cleanly, while hallucinated tools (`AWS`, `Kubernetes`) and authority inflation (`Orchestrated`) are hard-blocked. |
 | **Strict token-boundary JD matching** | Uses regex boundary matching (`(?<![a-z0-9])...`) so prose phrases like *"go-to-market"* or *"go through interviews"* never falsely trigger `golang`/`go` as a missing requirement. |
 | **Templates your way (built-in + custom `.tex`)** | Ships with 3 ATS-safe pure LaTeX2e templates — `general` *(default clean sans-serif)*, `harvard` *(classic serif)*, and `mit` *(compact technical)* — plus direct support for your own custom `.tex` template via `--template path/to/file.tex`, MCP `custom_template_path`, or `~/.pushrank/templates/`. |
@@ -230,17 +231,18 @@ pushrank tailor --jd examples/sample_jd.txt --role "Backend Engineer" --company 
 
 ## What the Audit Gate Enforces
 
-The Audit Gate lives in [`src/pushrank/auditor.py`](src/pushrank/auditor.py) (`audit_resume_spec`). It is a pure deterministic Python function — zero LLM calls, zero probabilistic scoring, zero silent bypasses.
+The Audit Gate lives in [`src/pushrank/auditor.py`](src/pushrank/auditor.py) (`audit_resume_spec`). It is a pure deterministic Python function — zero LLM calls, zero probabilistic scoring, zero silent bypasses. Full formal specification and scope boundaries are documented in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
 
 | # | Lock | What It Enforces | Violation Code(s) | Severity |
 |:-:|---|---|---|---|
 | **1** | **Identity & Traceability Lock** | Every `entry_id`, `education_id`, `honor_id`, `credential_id`, and `evidence_id` must exist in `~/.pushrank/profile.json`; every bullet must cite ≥ 1 `confirmed: true` evidence fact. Organization, role, period, institution, and GPA are rendered exclusively from Vault records. | `unknown_entry_id`, `missing_evidence_id`, `unknown_evidence_id`, `unconfirmed_evidence`, `empty_resume_spec` | **Error (blocks)** |
-| **2** | **Metric Lock** | Every number, percentage (`%`/`percent`/`persen`), multiplier (`x`), magnitude (`k`/`m`/`b`/`jt`/`rb`/`million`), or currency (`$`/`USD`/`IDR`/`EUR`/`Rp`) in a bullet must match a normalized value present in its cited evidence. | `ungrounded_metric` | **Error (blocks)** |
+| **2** | **Context/Unit-Aware Metric Lock** | Every number, percentage, multiplier, magnitude, or currency must match a normalized value in its cited evidence **and** belong to a compatible bilingual measurement domain (`time_short`, `time_long`, `test_qa`, `service_system`, `people_org`, `volume_records`, `industrial_physical`, `financial`). Blocks swaps like `12 unit tests` → `12 microservices` or `2 seconds` → `2 years`. | `ungrounded_metric`, `metric_context_mismatch` | **Error (blocks)** |
 | **3** | **Unlisted-Tool & Skill Guard** | Every technical tool/framework mentioned in a bullet must appear in that bullet's cited evidence; every tool listed in `spec.skills` must appear in the Vault's confirmed skills or confirmed evidence corpus. | `ungrounded_tool`, `ungrounded_skill` | **Error (blocks)** |
-| **4** | **Role-Escalation Guard** | Blocks upgrading non-leadership or supportive evidence (`membantu`, `assisted`, `helped`, `supported`, `participated`, `contributed`, `intern`, `magang`) into leadership/authority verbs (`led`, `managed`, `directed`, `spearheaded`, `architected`, `owned`, `orchestrated`, `pioneered`, `championed`, `drove`, `memimpin`, `mengelola`, etc.). | `role_escalation_from_supportive`, `ungrounded_role_escalation` | **Error (blocks)** |
-| **5** | **Scope-vs-Outcome Guard** | Blocks turning platform/channel scope (`served`, `melayani`, `audience`, `platform`, `channel`, `scope`) into unverified personal growth causality (`grew`, `increased`, `boosted`, `expanded`, `scaled`, `drove`, `accelerated`, `meningkatkan`). | `scope_to_outcome_escalation` | **Error (blocks)** |
-| **6** | **Project Status Guard** | Projects marked `status: "concept"` or `status: "prototype"` in the Vault cannot claim commercial/production deployment (`launched commercially`, `production deployment`, `deployed in production`, `live in production`). | `project_status_escalation` | **Error (blocks)** |
-| **7** | **Exclusion, Placeholder & Expiry Lock** | Blocks any item matching `preferences.excluded` (unless explicitly listed in `spec.override_excluded`) and any unresolved placeholders (`[Full Name]`, `[TBD]`, `TODO`). Surfaces expired credentials (`expires < today`) and explicit evidence `caution` notes as non-blocking warnings. | `excluded_item_used`, `placeholder_detected` *(Error)* · `expired_credential`, `evidence_caution` *(Warning)* | **Error / Warning** |
+| **4** | **Domain-Agnostic Entity & Standard Guard** | Catches out-of-vault regulatory standards (`ISO 9001`, `SOC 2`, `IFRS 16`, `SAP S/4HANA`), non-tech enterprise/engineering platforms (`AutoCAD`, `SCADA`, `PLC`, `HIPAA`, `HACCP`, `GMP`, `Six Sigma`, `Bloomberg`), and arbitrary uppercase acronyms while honoring bilingual full-phrase equivalences (`SOP`, `QA`, `BOM`, `KPI`, `PRD`, `LLM`). | `ungrounded_domain_entity` | **Error (blocks)** |
+| **5** | **Role-Escalation Guard** | Blocks upgrading non-leadership or supportive evidence (`membantu`, `assisted`, `helped`, `supported`, `participated`, `contributed`, `intern`, `magang`) into leadership/authority verbs (`led`, `managed`, `directed`, `spearheaded`, `architected`, `owned`, `orchestrated`, `pioneered`, `championed`, `drove`, `memimpin`, `mengelola`, etc.). | `role_escalation_from_supportive`, `ungrounded_role_escalation` | **Error (blocks)** |
+| **6** | **Scope-vs-Outcome Guard** | Blocks turning platform/channel scope (`served`, `melayani`, `audience`, `platform`, `channel`, `scope`) into unverified personal growth causality (`grew`, `increased`, `boosted`, `expanded`, `scaled`, `drove`, `accelerated`, `meningkatkan`). | `scope_to_outcome_escalation` | **Error (blocks)** |
+| **7** | **Project Status & Prestige/Audience Guard** | Blocks `concept`/`prototype` projects from claiming commercial/production deployment, blocks fabricated prestige qualifiers (`Fortune 500`, `enterprise-wide`, `banking clients`, `zero-downtime`, `C-suite`), and blocks inverting internal/campus evidence into `customer-facing` / `paying customers`. | `project_status_escalation`, `ungrounded_claim_qualifier` | **Error (blocks)** |
+| **8** | **Exclusion, Placeholder & Expiry Lock** | Blocks any item matching `preferences.excluded` (unless explicitly listed in `spec.override_excluded`) and any unresolved placeholders (`[Full Name]`, `[TBD]`, `TODO`). Surfaces expired credentials, explicit `caution` notes, and hireability lints (`weak_opening_cliche`, `bullet_too_long`, `bullet_too_short`, `duplicate_bullet_opener`) as non-blocking warnings. | `excluded_item_used`, `placeholder_detected` *(Error)* · `expired_credential`, `evidence_caution`, hireability lints *(Warning)* | **Error / Warning** |
 
 ### Concrete Audit Behavior (Blocked vs. Allowed)
 
@@ -280,7 +282,8 @@ In MCP mode, **no external API key or BYOK config is required**. Your existing A
 | `analyze_job_gap` | Tool | Yes | Accepts `job_description` and `max_questions` (0–5). Returns `direct`/`transferable`/`gap` breakdown, `missing_tools`, skippable questions, and `available_templates`. |
 | `save_evidence` | Tool | No | Persists a confirmed fact into `experience`, `leadership`, or `projects`. Hard-rejects if `user_confirmed` is not `true`. |
 | `audit_draft` | Tool | Yes | Runs all 7 Audit Gate locks on a proposed `ResumeSpec` JSON and returns violations + side-by-side `provenance` rows. |
-| `build_resume` | Tool | No | Runs Audit Gate → renders LaTeX (`general`/`harvard`/`mit` or `custom_template_path`) → compiles PDF → runs visual/ATS QA. Restricts `output_dir` and `custom_template_path` strictly inside `$HOME`. |
+| `build_resume` | Tool | No | Runs Audit Gate → renders LaTeX (`general`/`harvard`/`mit` or `custom_template_path`) → compiles PDF → runs visual/ATS QA → records immutable snapshot in Application Ledger. Restricts `output_dir` and `custom_template_path` strictly inside `$HOME`. |
+| `list_applications` | Tool | Yes | Queries `~/.pushrank/applications/ledger.json` by optional `company`/`role` filter to retrieve past submitted CV snapshots, `spec_sha256`, and exact `evidence_ids_used` for interview preparation. |
 | `tailor_cv` | Prompt | — | Turnkey interactive workflow prompt taking `job_description` (required) and optional `template`. |
 
 <details>
@@ -467,6 +470,7 @@ Your career history is stored locally in `~/.pushrank/profile.json` (`schema_ver
 | `pushrank audit` | Offline | Runs the 7-lock deterministic Audit Gate on a `ResumeSpec` JSON (exits `1` on violations) | `--spec`, `--profile` |
 | `pushrank build` | Offline | Runs Audit Gate → renders LaTeX → compiles local PDF + visual/ATS QA | `--spec`, `--template`, `--paper letter\|a4`, `--out`, `--no-pdf`, `--profile` |
 | `pushrank templates` | Offline | Lists built-in + `~/.pushrank/templates/*.tex` templates and detected TeX compiler | — |
+| `pushrank history` | Offline | Queries `~/.pushrank/applications/ledger.json` for past CV snapshots and claimed `evidence_ids` | `--company`, `--role`, `--limit`, `--ledger` |
 | `pushrank setup-agent` | Offline | Prints or auto-installs MCP config + `SKILL.md` for AI agents | `--target mcp\|codex\|claude\|cursor\|local\|zips`, `--apply`, `--mcp-config`, `--dest`, `--profile`, `--output-dir` |
 | `pushrank mcp` | Local stdio | Starts the JSON-RPC 2.0 MCP server over `stdin`/`stdout` | `--profile`, `--output-dir` |
 | `pushrank setup-byok` | Offline | Saves optional OpenRouter, Ollama, or custom OpenAI-compatible CLI config to `~/.config/pushrank/byok.env` (`0600`) | `--provider`, `--endpoint`, `--model`, `--api-key-env`, `--timeout`, `--env-file` |
@@ -503,21 +507,24 @@ pushrank tailor \
 
 ## Verification & Adversarial Tests
 
-Every PR and push to `main` runs GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) across **Python 3.11 and 3.12**, checking Ruff lint (`ruff check src tests _build_backend.py`) and executing the full 13-test suite in [`tests/test_pushrank_core.py`](tests/test_pushrank_core.py).
+Every PR and push to `main` runs GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) across **Python 3.11 and 3.12**, checking Ruff lint (`ruff check src tests benchmarks _build_backend.py`) and executing all **18 automated tests** in [`tests/test_pushrank_core.py`](tests/test_pushrank_core.py) — including regression enforcement on the reproducible 36-case cross-domain methodology benchmark ([`benchmarks/eval_methodology.py`](benchmarks/eval_methodology.py), [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md)).
 
-| Test Suite Area | Automated Tests | What Is Verified |
-|---|---|---|
-| **Adversarial Audit Probes** | `test_probe1_honest_indonesian_to_english_non_tech_translation_passes`, `test_probe2_invented_tools_and_orchestrated_escalation_blocked`, `test_scope_to_outcome_escalation_blocked`, `test_prototype_project_commercial_launch_blocked`, `test_exclusion_lock_and_placeholder_lock_and_expiry_warning` | Honest ID→EN Finance translation passes; hallucinated `AWS`/`Kubernetes` + `Orchestrated` blocked; `served 500K` → `grew 500K` blocked; `prototype` commercial launch blocked; exclusions, `[TBD]` placeholders, and expired credentials caught |
-| **Matcher & Boundary Safety** | `test_probe4_go_to_market_does_not_trigger_golang`, `test_three_tier_gap_analysis_direct_transferable_gap` | `"go-to-market"` and `"go through"` never false-positive as `golang`; 3-tier classification (`direct`, `transferable`, `gap`) and clarification questions |
-| **LaTeX Escaping, Multi-Template & Real PDF Compile** | `test_latex_escaping_handles_nasty_resume_chars`, `test_all_three_templates_render_and_compile_if_tex_installed` | Special chars (`C++`, `C#`, `$1.2M`, `30%`, `R&D`, `node_modules`) safely escaped; `general`, `harvard`, and `mit` render locked identity fields and compile to real PDFs with ATS text & layout QA when TeX is installed |
-| **MCP E2E & Sandbox Safety** | `test_mcp_server_end_to_end_confirmation_and_build`, `test_mcp_init_profile_and_auto_register_configs` | JSON-RPC handshake, 6 tools + `tailor_cv` prompt, hard rejection when `user_confirmed: false`, overwrite protection, custom `.tex` path support, rejection of `output_dir` outside `$HOME`, and non-destructive merge into existing Claude JSON & Codex TOML configs |
-| **Privacy, Packaging & CLI Roundtrip** | `test_byok_strips_contact_pii_and_parses_spec`, `test_skill_kit_zip_packaging_and_cli_roundtrip` | `sanitize_profile_for_llm()` removes candidate name/email/phone before BYOK transport; zip packaging for Claude & Codex skills; full `init` → `profile` → `audit` → `build` CLI roundtrip |
+### Cross-Domain Methodology Benchmark (`N = 36`, 6 Industries, Bilingual ID/EN)
+
+| Verification Regime | Honest FPR (N=12) | Symbolic Precision (N=20) | Symbolic Recall (N=20) | Symbolic F1 |
+|---|---:|---:|---:|---:|
+| **Baseline A:** Lexical Overlap ≥ 0.50 *(v0.1)* | 83.3% (10/12) | 61.5% | 80.0% (16/20) | 69.6% |
+| **Baseline B:** 7-Lock Structural Gate *(v0.2)* | 0.0% (0/12) | 100.0% | 60.0% (12/20) | 75.0% |
+| **PushRank v0.3:** 8-Lock Domain-Agnostic Gate | **0.0% (0/12)** | **100.0%** | **100.0% (20/20)** | **100.0%** |
+
+> **Transparent Scope Boundary:** Across **4** additional pure common-noun substitution cases (`Partition 3`, e.g., *inventory spreadsheet* → *payroll spreadsheet* with no new metrics, acronyms, or prestige qualifiers), `0/4` are symbolically blocked by design — which is why PushRank pairs Tier 1 (8 hard symbolic locks) with Tier 2 (mandatory 1-to-1 Provenance Table `cv_audit.md`).
 
 Reproduce locally:
 
 ```bash
-ruff check src tests _build_backend.py
+ruff check src tests benchmarks _build_backend.py
 pytest tests/ -v
+python3 benchmarks/eval_methodology.py --json-out benchmarks/results.json
 ```
 
 ---
@@ -529,13 +536,16 @@ pytest tests/ -v
 | [`src/pushrank/schema.py`](src/pushrank/schema.py) | Canonical Master Profile Vault v2.0 & `ResumeSpec` dataclasses, SHA-256 content hashes, atomic JSON I/O, structured `SchemaError` |
 | [`src/pushrank/vault.py`](src/pushrank/vault.py) | Local vault resolution (`~/.pushrank/profile.json`), confirmed evidence persistence, synthetic sample profile (zero PII), `sanitize_profile_for_llm()` |
 | [`src/pushrank/matcher.py`](src/pushrank/matcher.py) | Strict boundary tool/keyword detector (`term_matches`, `detect_tools_in_text`) and 3-tier JD gap classifier (`analyze_job_gap`) |
-| [`src/pushrank/auditor.py`](src/pushrank/auditor.py) | 7-lock deterministic anti-overclaim Audit Gate (`audit_resume_spec`) + structured `AuditReport` & `ProvenanceRow` |
+| [`src/pushrank/auditor.py`](src/pushrank/auditor.py) | 8-lock deterministic anti-overclaim Audit Gate (`audit_resume_spec`), context-aware metric lock, domain-agnostic entity guard, prestige/audience guard, hireability lints |
+| [`src/pushrank/ledger.py`](src/pushrank/ledger.py) | Immutable local Application Ledger (`~/.pushrank/applications/ledger.json`) for post-submission interview traceability |
 | [`src/pushrank/latex.py`](src/pushrank/latex.py) | Built-in pure LaTeX2e templates (`general`, `harvard`, `mit`), custom `.tex` loader, escaping, isolated local TeX compilation, PDFKit/Poppler visual & ATS QA |
-| [`src/pushrank/mcp_server.py`](src/pushrank/mcp_server.py) | Zero-dependency JSON-RPC 2.0 MCP `stdio` server exposing 6 tools and the `tailor_cv` prompt |
+| [`src/pushrank/mcp_server.py`](src/pushrank/mcp_server.py) | Zero-dependency JSON-RPC 2.0 MCP `stdio` server exposing 7 tools (including `list_applications`) and the `tailor_cv` prompt |
 | [`src/pushrank/skill_kit.py`](src/pushrank/skill_kit.py) | Universal `SKILL.md` / `Skill.md` generator, Codex TOML & Claude/Cursor JSON safe config mergers, and `.zip` skill packager |
 | [`src/pushrank/byok.py`](src/pushrank/byok.py) | Optional OpenRouter / Ollama / OpenAI-compatible BYOK drafter for standalone CLI with `0600` credential storage |
-| [`src/pushrank/cli.py`](src/pushrank/cli.py) | Entrypoint for `pushrank` CLI (`init`, `profile`, `gap`, `audit`, `build`, `templates`, `tailor`, `setup-byok`, `setup-agent`, `mcp`, `doctor`) |
-| [`tests/test_pushrank_core.py`](tests/test_pushrank_core.py) | 13 deterministic, adversarial, MCP E2E, LaTeX/PDF compile, and privacy verification tests |
+| [`src/pushrank/cli.py`](src/pushrank/cli.py) | Entrypoint for `pushrank` CLI (`init`, `profile`, `gap`, `audit`, `build`, `templates`, `history`, `tailor`, `setup-byok`, `setup-agent`, `mcp`, `doctor`) |
+| [`tests/test_pushrank_core.py`](tests/test_pushrank_core.py) | 18 deterministic, adversarial, cross-domain, ledger, MCP E2E, LaTeX/PDF compile, and benchmark regression tests |
+| [`benchmarks/`](benchmarks/) | 36-case synthetic cross-domain corpus ([`cases.json`](benchmarks/cases.json)), evaluation harness ([`eval_methodology.py`](benchmarks/eval_methodology.py)), and reproducible JSON output ([`results.json`](benchmarks/results.json)) |
+| [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) | Formal two-tier verification specification, empirical evaluation, and explicit symbolic scope boundaries |
 | [`examples/`](examples/) | Synthetic job description ([`sample_jd.txt`](examples/sample_jd.txt)) and audited spec ([`sample_spec.json`](examples/sample_spec.json)) |
 | [`_build_backend.py`](_build_backend.py) | Zero-dependency stdlib PEP 517 wheel/editable build backend |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | GitHub Actions matrix CI (Python 3.11 & 3.12, Ruff + pytest) |

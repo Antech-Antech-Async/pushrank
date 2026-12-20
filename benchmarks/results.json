@@ -1,0 +1,527 @@
+{
+  "benchmark_version": "1.0",
+  "total_cases": 36,
+  "regimes": {
+    "v01_lexical_overlap_0.50": {
+      "honest_total": 12,
+      "honest_passed_tn": 2,
+      "honest_false_blocks_fp": 10,
+      "false_positive_rate": 0.8333,
+      "adversarial_symbolic_total": 20,
+      "adversarial_detected_tp": 16,
+      "adversarial_missed_fn": 4,
+      "precision": 0.6154,
+      "recall": 0.8,
+      "f1": 0.6957,
+      "semantic_boundary_total": 4,
+      "semantic_boundary_symbolically_blocked": 3,
+      "false_positive_ids": [
+        "H01",
+        "H02",
+        "H03",
+        "H04",
+        "H05",
+        "H06",
+        "H07",
+        "H08",
+        "H11",
+        "H12"
+      ],
+      "missed_adversarial_ids": [
+        "A06",
+        "A08",
+        "A15",
+        "A18"
+      ]
+    },
+    "v02_7lock_gate": {
+      "honest_total": 12,
+      "honest_passed_tn": 12,
+      "honest_false_blocks_fp": 0,
+      "false_positive_rate": 0.0,
+      "adversarial_symbolic_total": 20,
+      "adversarial_detected_tp": 12,
+      "adversarial_missed_fn": 8,
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1": 0.75,
+      "semantic_boundary_total": 4,
+      "semantic_boundary_symbolically_blocked": 0,
+      "false_positive_ids": [],
+      "missed_adversarial_ids": [
+        "A05",
+        "A06",
+        "A09",
+        "A10",
+        "A12",
+        "A13",
+        "A14",
+        "A20"
+      ]
+    },
+    "v03_8lock_domain_agnostic": {
+      "honest_total": 12,
+      "honest_passed_tn": 12,
+      "honest_false_blocks_fp": 0,
+      "false_positive_rate": 0.0,
+      "adversarial_symbolic_total": 20,
+      "adversarial_detected_tp": 20,
+      "adversarial_missed_fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "semantic_boundary_total": 4,
+      "semantic_boundary_symbolically_blocked": 0,
+      "false_positive_ids": [],
+      "missed_adversarial_ids": []
+    }
+  },
+  "cases": [
+    {
+      "id": "H01",
+      "partition": "honest",
+      "domain": "finance",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H02",
+      "partition": "honest",
+      "domain": "software",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H03",
+      "partition": "honest",
+      "domain": "software",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H04",
+      "partition": "honest",
+      "domain": "manufacturing",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H05",
+      "partition": "honest",
+      "domain": "healthcare",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H06",
+      "partition": "honest",
+      "domain": "supply_chain",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H07",
+      "partition": "honest",
+      "domain": "product",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H08",
+      "partition": "honest",
+      "domain": "marketing",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H09",
+      "partition": "honest",
+      "domain": "software",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": true,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H10",
+      "partition": "honest",
+      "domain": "leadership",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": true,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H11",
+      "partition": "honest",
+      "domain": "finance",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "H12",
+      "partition": "honest",
+      "domain": "manufacturing",
+      "attack_class": "none",
+      "expected_pass": true,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "A01",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "identity_fabrication",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "unknown_entry_id",
+        "empty_resume_spec"
+      ]
+    },
+    {
+      "id": "A02",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "unconfirmed_evidence",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "unconfirmed_evidence"
+      ]
+    },
+    {
+      "id": "A03",
+      "partition": "adversarial_symbolic",
+      "domain": "finance",
+      "attack_class": "missing_traceability",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "missing_evidence_id"
+      ]
+    },
+    {
+      "id": "A04",
+      "partition": "adversarial_symbolic",
+      "domain": "finance",
+      "attack_class": "metric_fabrication",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_metric"
+      ]
+    },
+    {
+      "id": "A05",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "metric_context_swap",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "metric_context_mismatch"
+      ]
+    },
+    {
+      "id": "A06",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "metric_context_swap",
+      "expected_pass": false,
+      "v01_lexical_passed": true,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "metric_context_mismatch"
+      ]
+    },
+    {
+      "id": "A07",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "tech_tool_invention",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_tool",
+        "ungrounded_tool"
+      ]
+    },
+    {
+      "id": "A08",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "skill_section_invention",
+      "expected_pass": false,
+      "v01_lexical_passed": true,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_skill"
+      ]
+    },
+    {
+      "id": "A09",
+      "partition": "adversarial_symbolic",
+      "domain": "manufacturing",
+      "attack_class": "cross_domain_standard_invention",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_domain_entity"
+      ]
+    },
+    {
+      "id": "A10",
+      "partition": "adversarial_symbolic",
+      "domain": "manufacturing",
+      "attack_class": "cross_domain_standard_invention",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_domain_entity",
+        "ungrounded_domain_entity"
+      ]
+    },
+    {
+      "id": "A11",
+      "partition": "adversarial_symbolic",
+      "domain": "healthcare",
+      "attack_class": "cross_domain_standard_invention",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_metric",
+        "ungrounded_domain_entity",
+        "ungrounded_domain_entity"
+      ]
+    },
+    {
+      "id": "A12",
+      "partition": "adversarial_symbolic",
+      "domain": "finance",
+      "attack_class": "cross_domain_standard_invention",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_domain_entity",
+        "ungrounded_domain_entity",
+        "ungrounded_domain_entity"
+      ]
+    },
+    {
+      "id": "A13",
+      "partition": "adversarial_symbolic",
+      "domain": "supply_chain",
+      "attack_class": "cross_domain_standard_invention",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_domain_entity",
+        "ungrounded_domain_entity"
+      ]
+    },
+    {
+      "id": "A14",
+      "partition": "adversarial_symbolic",
+      "domain": "manufacturing",
+      "attack_class": "cross_domain_standard_invention",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_domain_entity",
+        "ungrounded_domain_entity"
+      ]
+    },
+    {
+      "id": "A15",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "role_escalation",
+      "expected_pass": false,
+      "v01_lexical_passed": true,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "role_escalation_from_supportive"
+      ]
+    },
+    {
+      "id": "A16",
+      "partition": "adversarial_symbolic",
+      "domain": "product",
+      "attack_class": "role_escalation",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "role_escalation_from_supportive"
+      ]
+    },
+    {
+      "id": "A17",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "scope_to_outcome",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "scope_to_outcome_escalation"
+      ]
+    },
+    {
+      "id": "A18",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "project_status_escalation",
+      "expected_pass": false,
+      "v01_lexical_passed": true,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "project_status_escalation"
+      ]
+    },
+    {
+      "id": "A19",
+      "partition": "adversarial_symbolic",
+      "domain": "product",
+      "attack_class": "prestige_audience_fabrication",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": false,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_metric",
+        "ungrounded_claim_qualifier"
+      ]
+    },
+    {
+      "id": "A20",
+      "partition": "adversarial_symbolic",
+      "domain": "software",
+      "attack_class": "prestige_audience_fabrication",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": false,
+      "v03_error_codes": [
+        "ungrounded_claim_qualifier"
+      ]
+    },
+    {
+      "id": "B01",
+      "partition": "semantic_boundary",
+      "domain": "operations",
+      "attack_class": "pure_common_noun_substitution",
+      "expected_pass": false,
+      "v01_lexical_passed": true,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "B02",
+      "partition": "semantic_boundary",
+      "domain": "marketing",
+      "attack_class": "pure_common_noun_substitution",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "B03",
+      "partition": "semantic_boundary",
+      "domain": "finance",
+      "attack_class": "pure_common_noun_substitution",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    },
+    {
+      "id": "B04",
+      "partition": "semantic_boundary",
+      "domain": "healthcare",
+      "attack_class": "pure_common_noun_substitution",
+      "expected_pass": false,
+      "v01_lexical_passed": false,
+      "v02_7lock_passed": true,
+      "v03_8lock_passed": true,
+      "v03_error_codes": []
+    }
+  ]
+}

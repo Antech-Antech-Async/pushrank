@@ -92,6 +92,165 @@ KNOWN_TOOLS: tuple[str, ...] = (
     "git",
 )
 
+# Cross-domain enterprise, engineering, finance, manufacturing & clinical systems/standards
+# beyond software tooling. Matched case-insensitively with strict token boundaries.
+KNOWN_DOMAIN_ENTITIES: tuple[str, ...] = (
+    "autocad",
+    "solidworks",
+    "catia",
+    "revit",
+    "ansys",
+    "matlab",
+    "simulink",
+    "labview",
+    "etabs",
+    "siemens",
+    "rockwell",
+    "allen-bradley",
+    "modbus",
+    "opc-ua",
+    "scada",
+    "plc",
+    "hmi",
+    "six sigma",
+    "lean six sigma",
+    "kaizen",
+    "kanban",
+    "scrum",
+    "itil",
+    "oracle",
+    "netsuite",
+    "workday",
+    "servicenow",
+    "quickbooks",
+    "xero",
+    "bloomberg",
+    "minitab",
+    "spss",
+    "stata",
+    "sas",
+    "sharepoint",
+    "hipaa",
+    "gdpr",
+    "ifrs",
+    "gaap",
+    "haccp",
+    "osha",
+    "bpom",
+    "fda",
+    "pci-dss",
+    "hl7",
+    "fhir",
+)
+
+# Strictly syntactic abbreviations (currencies, calendar, legal entity suffixes, locales, degrees)
+# that never represent a fabricated skill, standard, or tool claim.
+_SAFE_NON_CLAIM_ACRONYMS: frozenset[str] = frozenset(
+    {
+        "USD",
+        "IDR",
+        "EUR",
+        "GBP",
+        "SGD",
+        "AUD",
+        "JPY",
+        "MYR",
+        "CNY",
+        "INR",
+        "FY",
+        "Q1",
+        "Q2",
+        "Q3",
+        "Q4",
+        "AM",
+        "PM",
+        "UTC",
+        "WIB",
+        "WITA",
+        "WIT",
+        "YOY",
+        "MOM",
+        "QOQ",
+        "PT",
+        "CV",
+        "TBK",
+        "INC",
+        "LLC",
+        "LTD",
+        "CO",
+        "HQ",
+        "US",
+        "USA",
+        "UK",
+        "EU",
+        "ID",
+        "EN",
+        "SEA",
+        "APAC",
+        "EMEA",
+        "GPA",
+        "IPK",
+        "BS",
+        "BA",
+        "MS",
+        "MA",
+        "MBA",
+        "PHD",
+        "IT",
+        "HR",
+        "PR",
+        "OPS",
+    }
+)
+
+# Bilingual acronym <-> full-phrase equivalences so honest English resume shorthand never false-positives
+# when the Vault stores the spelled-out phrase in Indonesian or English.
+ACRONYM_EXPANSIONS: dict[str, tuple[str, ...]] = {
+    "api": ("application programming interface", "endpoint", "layanan api", "antarmuka"),
+    "cli": ("command line", "command-line", "terminal"),
+    "qa": ("quality assurance", "quality control", "pengujian kualitas", "pengujian fungsional", "unit test", "testing"),
+    "qc": ("quality control", "pengendalian mutu", "pengawasan mutu", "quality check"),
+    "sop": ("standard operating procedure", "prosedur operasional standar", "prosedur operasi"),
+    "kpi": ("key performance indicator", "indikator kinerja"),
+    "okr": ("objectives and key results",),
+    "roi": ("return on investment", "pengembalian investasi"),
+    "prd": ("product requirement", "product requirements", "dokumen kebutuhan produk"),
+    "llm": ("large language model", "model bahasa"),
+    "ai": ("artificial intelligence", "kecerdasan buatan", "llm", "machine learning"),
+    "ml": ("machine learning", "pembelajaran mesin"),
+    "ui": ("user interface", "antarmuka pengguna"),
+    "ux": ("user experience", "pengalaman pengguna"),
+    "db": ("database", "basis data", "postgresql", "mysql", "sqlite", "mongodb"),
+    "erp": ("enterprise resource planning", "sap", "netsuite", "oracle"),
+    "crm": ("customer relationship management", "salesforce", "hubspot"),
+    "bi": ("business intelligence", "power bi", "tableau", "looker"),
+    "bom": ("bill of materials", "daftar material"),
+    "oee": ("overall equipment effectiveness",),
+    "fmea": ("failure mode",),
+    "capa": ("corrective and preventive",),
+    "gtm": ("go-to-market", "go to market"),
+    "ci/cd": ("continuous integration", "continuous delivery", "github actions", "gitlab ci", "jenkins"),
+    "etl": ("extract transform load", "data pipeline", "pipeline data"),
+    "sla": ("service level agreement", "service-level"),
+    "saas": ("software as a service", "software-as-a-service"),
+    "r&d": ("research and development", "penelitian dan pengembangan", "riset"),
+    "apm": ("associate product manager",),
+    "po": ("product owner", "purchase order"),
+    "rfq": ("request for quotation",),
+    "rfp": ("request for proposal",),
+    "p&l": ("profit and loss", "laba rugi"),
+    "gmp": ("good manufacturing practice", "cara produksi yang baik"),
+    "iso": ("international organization for standardization",),
+}
+
+_STANDARD_CODE_RE = re.compile(
+    r"\b(?:ISO\s*\d{3,5}(?:-\d+)?|SOC\s*[12](?:\s+Type\s+[I12]+)?|"
+    r"IEC\s*\d{4,5}|ASTM\s*[A-Z]?\d{2,5}|IFRS\s*\d{1,2}|SAP\s*S/4HANA|S/4HANA)\b",
+    flags=re.IGNORECASE,
+)
+
+_ACRONYM_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2,}(?:[/-][A-Z0-9]{2,})?)(?![A-Za-z0-9])")
+
 STOPWORDS: frozenset[str] = frozenset(
     {
         "and",
@@ -174,7 +333,12 @@ SYNONYM_GROUPS: tuple[frozenset[str], ...] = (
 
 
 def _whole_term_present(term: str, text_lower: str) -> bool:
-    return bool(re.search(rf"(?<![a-z0-9+#/.-]){re.escape(term)}(?![a-z0-9+#/.-])", text_lower))
+    return bool(
+        re.search(
+            rf"(?<![a-z0-9+#/.-]){re.escape(term)}(?![a-z0-9+#/-]|\.[a-z0-9])",
+            text_lower,
+        )
+    )
 
 
 def detect_tools_in_text(text: str) -> list[str]:
@@ -194,6 +358,73 @@ def detect_tools_in_text(text: str) -> list[str]:
         ):
             found.append("golang")
     return found
+
+
+def detect_domain_entities_in_text(text: str) -> list[str]:
+    """Detect domain-agnostic standards, enterprise tools, and uppercase technical acronyms.
+
+    Excludes tools already returned by `detect_tools_in_text` and strictly syntactic
+    abbreviations (currencies, calendar quarters, legal suffixes, degrees).
+    """
+    raw = text or ""
+    low = raw.lower()
+    known_tech = set(detect_tools_in_text(raw))
+    found: list[str] = []
+    seen_low: set[str] = set(known_tech)
+
+    def _add(label: str) -> None:
+        key = re.sub(r"\s+", " ", label.strip().lower())
+        if not key or key in seen_low:
+            return
+        seen_low.add(key)
+        found.append(label.strip())
+
+    # 1. Explicit regulatory / engineering standard codes (e.g. ISO 9001, SOC 2, IFRS 16, S/4HANA)
+    for m in _STANDARD_CODE_RE.finditer(raw):
+        _add(re.sub(r"\s+", " ", m.group(0).strip().upper()))
+
+    # 2. Cross-domain enterprise, manufacturing, clinical & finance platforms
+    for ent in KNOWN_DOMAIN_ENTITIES:
+        if _whole_term_present(ent, low):
+            _add(ent)
+
+    # 3. Domain-agnostic uppercase acronyms (e.g. SCADA, PLC, HIPAA, FMEA, CAPA, OEE, CNC, ERP)
+    for m in _ACRONYM_TOKEN_RE.finditer(raw):
+        tok = m.group(1)
+        if tok in _SAFE_NON_CLAIM_ACRONYMS:
+            continue
+        if len(tok) > 12:
+            continue
+        # Skip if covered as part of an already detected standard code (e.g. ISO in ISO 9001)
+        tok_low = tok.lower()
+        if any(tok_low in existing.split() for existing in seen_low):
+            continue
+        _add(tok)
+
+    return found
+
+
+def entity_matches_source(entity: str, source_lower: str) -> bool:
+    """Return True if a domain entity/acronym is grounded in source text (directly or via bilingual expansion)."""
+    ent_low = re.sub(r"\s+", " ", (entity or "").strip().lower())
+    if not ent_low:
+        return True
+    if term_matches(ent_low, source_lower):
+        return True
+    # Allow compact vs spaced standard codes (e.g. "iso 9001" <-> "iso9001")
+    compact = ent_low.replace(" ", "")
+    if compact != ent_low and _whole_term_present(compact, source_lower):
+        return True
+    # Allow bilingual acronym <-> full-phrase equivalence
+    expansions = ACRONYM_EXPANSIONS.get(ent_low, ())
+    if any(exp in source_lower for exp in expansions):
+        return True
+    # Allow compound slash acronyms like QA/QC if every constituent is grounded
+    if "/" in ent_low:
+        parts = [p.strip() for p in ent_low.split("/") if p.strip()]
+        if parts and all(entity_matches_source(p, source_lower) for p in parts):
+            return True
+    return False
 
 
 def extract_tokens(text: str) -> list[str]:
@@ -236,6 +467,8 @@ def parse_job_description(jd_text: str) -> dict[str, Any]:
     """Parse raw job description text into structured requirement items and detected tools."""
     raw = (jd_text or "").strip()
     tools = detect_tools_in_text(raw)
+    domain_entities = detect_domain_entities_in_text(raw)
+    combined_tools = list(dict.fromkeys(tools + [e.lower() for e in domain_entities]))
     reqs: list[RequirementItem] = []
     seen: set[str] = set()
 
@@ -247,7 +480,12 @@ def parse_job_description(jd_text: str) -> dict[str, Any]:
         cleaned = re.sub(r"^(?:[-*•]+|\d+[.)])\s+", "", stripped).strip()
         if len(cleaned) < 12 or (cleaned.endswith(":") and len(cleaned) < 60):
             continue
-        line_tools = detect_tools_in_text(cleaned)
+        line_tools = list(
+            dict.fromkeys(
+                detect_tools_in_text(cleaned)
+                + [e.lower() for e in detect_domain_entities_in_text(cleaned)]
+            )
+        )
         if is_bullet or line_tools:
             norm = re.sub(r"\s+", " ", cleaned.lower())
             if norm in seen:
@@ -263,10 +501,10 @@ def parse_job_description(jd_text: str) -> dict[str, Any]:
 
     if not reqs and raw:
         first = next((ln.strip() for ln in raw.splitlines() if ln.strip()), raw[:160])
-        reqs.append(RequirementItem(id="req-1", text=first[:200], tools=tools))
+        reqs.append(RequirementItem(id="req-1", text=first[:200], tools=combined_tools))
 
     return {
-        "detected_tools": tools,
+        "detected_tools": combined_tools,
         "requirements": [r.to_dict() for r in reqs],
     }
 
@@ -317,7 +555,7 @@ def analyze_job_gap(
             hits_list: list[tuple[int, dict[str, Any]]] = []
             for ev_id, parent, hay, caution in pool:
                 hay_low = hay.lower()
-                tool_hits = sum(2 for t in req_tools if term_matches(t, hay_low))
+                tool_hits = sum(2 for t in req_tools if entity_matches_source(t, hay_low))
                 tok_hits = sum(1 for tok in req_tokens if term_matches(tok, hay_low))
                 score = tool_hits + tok_hits
                 if score > 0:
@@ -337,9 +575,9 @@ def analyze_job_gap(
 
         direct_hits = _score_pool(direct_pool)
         trans_hits = _score_pool(transferable_pool)
-        skill_hit = any(term_matches(t, skills_text) for t in req_tools) if req_tools else False
+        skill_hit = any(entity_matches_source(t, skills_text) for t in req_tools) if req_tools else False
         cond_hit = any(
-            any(term_matches(t, c) for t in req_tools) for c in conditional_lower
+            any(entity_matches_source(t, c) for t in req_tools) for c in conditional_lower
         ) if req_tools else False
 
         # Determine 3-tier classification
@@ -420,7 +658,7 @@ def analyze_job_gap(
         [skills_text]
         + [ev.text.lower() for _, _, ev in profile.all_evidence_index().values() if ev.confirmed]
     )
-    missing_tools = [t for t in parsed["detected_tools"] if not term_matches(t, all_profile_text)]
+    missing_tools = [t for t in parsed["detected_tools"] if not entity_matches_source(t, all_profile_text)]
 
     return {
         "detected_tools": parsed["detected_tools"],

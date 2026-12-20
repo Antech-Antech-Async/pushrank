@@ -278,6 +278,7 @@ def test_mcp_server_end_to_end_confirmation_and_build(tmp_path: Path, monkeypatc
         "save_evidence",
         "audit_draft",
         "build_resume",
+        "list_applications",
     }
 
     prompt_resp = srv.handle_message(
@@ -526,3 +527,203 @@ def test_mcp_init_profile_and_auto_register_configs(tmp_path: Path):
     toml_text = codex_cfg.read_text(encoding="utf-8")
     assert "[mcp_servers.other]" in toml_text
     assert "[mcp_servers.pushrank]" in toml_text
+
+
+# --- 6. v0.3 Methodology Upgrades: Cross-Domain Entities, Context Metrics, Prestige Guard, Lint & Ledger ---
+
+
+def test_v03_cross_domain_standard_and_acronym_guard():
+    raw = build_synthetic_sample_profile()
+    raw["experience"] = [
+        {
+            "id": "exp-mfg",
+            "organization": "PT Pangan Contoh",
+            "role": "Project Coordinator",
+            "period": "2024 -- Present",
+            "evidence": [
+                {
+                    "id": "ev-mfg-1",
+                    "text": "Membantu dokumentasi prosedur operasional standar dan pengujian kualitas pada 4 lini pengemasan sesuai panduan Good Manufacturing Practice.",
+                    "confirmed": True,
+                }
+            ],
+        }
+    ]
+    profile = parse_profile(raw)
+
+    # Honest bilingual acronym usage (SOP, QA, GMP) must PASS
+    honest_spec = ResumeSpec(
+        target_role="Project Engineer",
+        experience=[
+            SelectedRoleBlock(
+                entry_id="exp-mfg",
+                bullets=[
+                    TailoredBullet(
+                        text="Supported SOP documentation and QA checks across 4 packaging lines aligned with GMP.",
+                        evidence_ids=["ev-mfg-1"],
+                    )
+                ],
+            )
+        ],
+    )
+    honest_rep = audit_resume_spec(profile, honest_spec)
+    assert honest_rep.passed is True, honest_rep.to_dict()
+
+    # Fabricated non-tech standards/entities (ISO 9001, PLC, SCADA, Six Sigma) must BLOCK
+    bad_spec = ResumeSpec(
+        target_role="Project Engineer",
+        experience=[
+            SelectedRoleBlock(
+                entry_id="exp-mfg",
+                bullets=[
+                    TailoredBullet(
+                        text="Supported 4 packaging lines with PLC, SCADA, Six Sigma, and ISO 9001 audits.",
+                        evidence_ids=["ev-mfg-1"],
+                    )
+                ],
+            )
+        ],
+    )
+    bad_rep = audit_resume_spec(profile, bad_spec)
+    assert bad_rep.passed is False
+    codes = {e.code for e in bad_rep.errors}
+    assert "ungrounded_domain_entity" in codes
+    assert len([e for e in bad_rep.errors if e.code == "ungrounded_domain_entity"]) >= 4
+
+
+def test_v03_metric_context_mismatch_and_prestige_guards():
+    profile = _sample_profile()
+    # 12 unit tests -> 12 microservices must BLOCK via metric_context_mismatch
+    swap_spec = ResumeSpec(
+        target_role="Backend Engineer",
+        experience=[
+            SelectedRoleBlock(
+                entry_id="exp-1",
+                bullets=[
+                    TailoredBullet(
+                        text="Built 12 microservices using pytest for payment endpoints.",
+                        evidence_ids=["exp-1-ev-3"],
+                    )
+                ],
+            )
+        ],
+    )
+    swap_rep = audit_resume_spec(profile, swap_spec)
+    assert swap_rep.passed is False
+    assert any(e.code == "metric_context_mismatch" for e in swap_rep.errors)
+
+    # Internal service -> Fortune 500 banking clients / customer-facing must BLOCK
+    prestige_spec = ResumeSpec(
+        target_role="Backend Engineer",
+        experience=[
+            SelectedRoleBlock(
+                entry_id="exp-2",
+                bullets=[
+                    TailoredBullet(
+                        text="Containerized customer-facing Docker services for Fortune 500 banking clients.",
+                        evidence_ids=["exp-2-ev-1"],
+                    )
+                ],
+            )
+        ],
+    )
+    prestige_rep = audit_resume_spec(profile, prestige_spec)
+    assert prestige_rep.passed is False
+    assert any(e.code == "ungrounded_claim_qualifier" for e in prestige_rep.errors)
+
+
+def test_v03_hireability_lint_warnings_do_not_block_grounded_claims():
+    profile = _sample_profile()
+    spec = ResumeSpec(
+        target_role="Backend Engineer",
+        experience=[
+            SelectedRoleBlock(
+                entry_id="exp-1",
+                bullets=[
+                    TailoredBullet(
+                        text="Responsible for maintaining Python FastAPI payment APIs serving 500K monthly transactions.",
+                        evidence_ids=["exp-1-ev-1"],
+                    ),
+                    TailoredBullet(
+                        text="Supported PostgreSQL.",
+                        evidence_ids=["exp-1-ev-2"],
+                    ),
+                ],
+            )
+        ],
+    )
+    rep = audit_resume_spec(profile, spec)
+    assert rep.passed is True, rep.to_dict()
+    warn_codes = {w.code for w in rep.warnings}
+    assert "weak_opening_cliche" in warn_codes
+    assert "bullet_too_short" in warn_codes
+
+
+def test_v03_application_ledger_cli_history_and_mcp_list(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    profile_path = tmp_path / "profile.json"
+    profile_path.write_text(
+        json.dumps(build_synthetic_sample_profile(), indent=2), encoding="utf-8"
+    )
+    out_dir = tmp_path / "out"
+    srv = PushRankMcpServer(profile_path=profile_path, output_dir=out_dir)
+
+    build_resp = srv.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "tools/call",
+            "params": {
+                "name": "build_resume",
+                "arguments": {
+                    "spec": _sample_spec().to_dict(),
+                    "output_name": "cv_ledger_test",
+                    "compile_pdf": False,
+                },
+            },
+        }
+    )
+    assert build_resp["result"]["isError"] is False
+    bpayload = json.loads(build_resp["result"]["content"][0]["text"])
+    assert bpayload["application_id"]
+    assert Path(bpayload["spec_snapshot_path"]).is_file()
+
+    list_resp = srv.handle_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "tools/call",
+            "params": {
+                "name": "list_applications",
+                "arguments": {"company": "Global Payments", "limit": 5},
+            },
+        }
+    )
+    assert list_resp["result"]["isError"] is False
+    lpayload = json.loads(list_resp["result"]["content"][0]["text"])
+    assert lpayload["count"] == 1
+    app = lpayload["applications"][0]
+    assert app["target_company"] == "Global Payments Example"
+    assert "exp-1-ev-1" in app["evidence_ids_used"]
+    assert len(app["spec_sha256"]) == 64
+
+    # CLI `pushrank history` reads the exact same ledger
+    assert cli_main(["history", "--company", "Global", "--ledger", str(srv.ledger_path)]) == 0
+
+
+def test_v03_cross_domain_methodology_benchmark_regression():
+    import importlib.util
+
+    bench_file = Path(__file__).resolve().parent.parent / "benchmarks" / "eval_methodology.py"
+    spec_mod = importlib.util.spec_from_file_location("eval_methodology", bench_file)
+    assert spec_mod and spec_mod.loader
+    mod = importlib.util.module_from_spec(spec_mod)
+    spec_mod.loader.exec_module(mod)
+    res = mod.run_benchmark()
+    v03 = res["regimes"]["v03_8lock_domain_agnostic"]
+    assert v03["false_positive_rate"] == 0.0
+    assert v03["precision"] == 1.0
+    assert v03["recall"] == 1.0
+    assert v03["f1"] == 1.0
+    # Explicitly verify semantic boundary honesty (not falsely over-claiming)
+    assert v03["semantic_boundary_total"] == 4

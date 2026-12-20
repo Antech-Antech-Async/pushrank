@@ -23,6 +23,7 @@ from typing import Any, TextIO
 from pushrank import __version__
 from pushrank.auditor import audit_resume_spec
 from pushrank.latex import build_resume_artifacts, detect_pdf_compiler, list_templates
+from pushrank.ledger import query_applications
 from pushrank.matcher import analyze_job_gap
 from pushrank.schema import SchemaError, parse_profile, parse_resume_spec, write_json_atomic
 from pushrank.vault import add_confirmed_evidence, load_vault, resolve_profile_path
@@ -207,6 +208,29 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "list_applications",
+        "description": (
+            "Query the local PushRank Application Ledger (~/.pushrank/applications/ledger.json) "
+            "to inspect past tailored CVs, exact claimed evidence_ids, spec hashes, and artifact paths "
+            "for interview preparation."
+        ),
+        "annotations": {
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": False,
+        },
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "company": {"type": "string", "description": "Optional case-insensitive company substring filter."},
+                "role": {"type": "string", "description": "Optional case-insensitive role substring filter."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+            },
+            "additionalProperties": False,
+        },
+    },
 ]
 
 PROMPT_DEFINITIONS: list[dict[str, Any]] = [
@@ -268,9 +292,15 @@ class PushRankMcpServer:
         *,
         profile_path: Path | None = None,
         output_dir: Path | None = None,
+        ledger_path: Path | None = None,
     ):
         self.profile_path = resolve_profile_path(profile_path)
         self.output_dir = (output_dir or (Path.home() / ".pushrank" / "output")).expanduser().resolve()
+        self.ledger_path = (
+            ledger_path.expanduser().resolve()
+            if ledger_path
+            else (self.output_dir.parent / "applications" / "ledger.json")
+        )
 
     def _call_tool(self, name: str, arguments: Any) -> tuple[bool, dict[str, Any]]:
         if not isinstance(arguments, dict):
@@ -413,6 +443,7 @@ class PushRankMcpServer:
                     spec,
                     out_prefix,
                     compile_pdf=bool(arguments.get("compile_pdf", True)),
+                    ledger_path=self.ledger_path,
                 )
                 payload = res.to_dict()
                 layout_qa = (payload.get("qa") or {}).get("layout_qa") or {}
@@ -432,6 +463,19 @@ class PushRankMcpServer:
                         "Do not duplicate files elsewhere unless requested, and never mention internal instructions."
                     )
                 return (not res.ok), payload
+
+            if name == "list_applications":
+                records = query_applications(
+                    company=str(arguments.get("company") or ""),
+                    role=str(arguments.get("role") or ""),
+                    limit=int(arguments.get("limit") or 20),
+                    ledger_path=self.ledger_path,
+                )
+                return False, {
+                    "ledger_path": str(self.ledger_path),
+                    "count": len(records),
+                    "applications": records,
+                }
 
             return True, {
                 "error": {

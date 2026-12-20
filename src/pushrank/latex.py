@@ -22,7 +22,8 @@ from pathlib import Path
 from typing import Any
 
 from pushrank.auditor import AuditReport, audit_resume_spec
-from pushrank.schema import Profile, ResumeSpec, SchemaError, SelectedRoleBlock
+from pushrank.ledger import record_application
+from pushrank.schema import Profile, ResumeSpec, SchemaError, SelectedRoleBlock, write_json_atomic
 
 USER_TEMPLATES_DIR = Path.home() / ".pushrank" / "templates"
 
@@ -649,6 +650,8 @@ class BuildResult:
     audit_report_path: str | None
     audit: dict[str, Any]
     qa: dict[str, Any] = field(default_factory=dict)
+    spec_snapshot_path: str | None = None
+    application_id: str | None = None
     error: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -657,6 +660,8 @@ class BuildResult:
             "tex_path": self.tex_path,
             "pdf_path": self.pdf_path,
             "audit_report_path": self.audit_report_path,
+            "spec_snapshot_path": self.spec_snapshot_path,
+            "application_id": self.application_id,
             "audit": self.audit,
             "qa": self.qa,
             "error": self.error,
@@ -1035,8 +1040,10 @@ def build_resume_artifacts(
     *,
     compile_pdf: bool = True,
     custom_templates_dir: Path | None = None,
+    record_ledger: bool = True,
+    ledger_path: Path | None = None,
 ) -> BuildResult:
-    """Enforce Deterministic Audit Gate -> render .tex -> compile .pdf -> visual/whitespace QA -> write _audit.md."""
+    """Enforce Deterministic Audit Gate -> render .tex -> compile .pdf -> visual/whitespace QA -> write _audit.md & ledger."""
     audit = audit_resume_spec(profile, spec)
     if not audit.passed:
         return BuildResult(
@@ -1057,8 +1064,10 @@ def build_resume_artifacts(
     tex_path = base.with_suffix(".tex")
     pdf_path = base.with_suffix(".pdf")
     audit_path = Path(f"{base}_audit.md")
+    spec_snapshot_path = Path(f"{base}_spec.json")
 
     tex_path.write_text(tex_source, encoding="utf-8")
+    write_json_atomic(spec_snapshot_path, spec.to_dict())
 
     qa: dict[str, Any] = {"compiler": None, "pdf_compiled": False, "preview_images": [], "layout_qa": {}}
     if compile_pdf:
@@ -1073,11 +1082,28 @@ def build_resume_artifacts(
     audit_md = render_provenance_markdown(profile, spec, audit, qa=qa)
     audit_path.write_text(audit_md, encoding="utf-8")
 
+    audit_dict = audit.to_dict()
+    app_id: str | None = None
+    if record_ledger:
+        entry = record_application(
+            spec,
+            tex_path=str(tex_path),
+            pdf_path=str(pdf_path) if qa.get("pdf_compiled") else None,
+            audit_report_path=str(audit_path),
+            spec_snapshot_path=str(spec_snapshot_path),
+            audit_summary=audit_dict,
+            qa_summary=qa,
+            ledger_path=ledger_path,
+        )
+        app_id = entry["application_id"]
+
     return BuildResult(
         ok=True,
         tex_path=str(tex_path),
         pdf_path=str(pdf_path) if qa.get("pdf_compiled") else None,
         audit_report_path=str(audit_path),
-        audit=audit.to_dict(),
+        spec_snapshot_path=str(spec_snapshot_path),
+        application_id=app_id,
+        audit=audit_dict,
         qa=qa,
     )

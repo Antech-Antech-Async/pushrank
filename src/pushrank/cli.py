@@ -29,6 +29,7 @@ from pushrank.latex import (
     detect_pdf_compiler,
     list_templates,
 )
+from pushrank.ledger import query_applications, resolve_ledger_path
 from pushrank.matcher import analyze_job_gap
 from pushrank.mcp_server import PushRankMcpServer
 from pushrank.schema import (
@@ -310,6 +311,24 @@ def _cmd_build(args: argparse.Namespace) -> int:
 def _cmd_templates(args: argparse.Namespace) -> int:
     _ = args
     _print_json({"templates": list_templates(), "pdf_compiler": detect_pdf_compiler()})
+    return 0
+
+
+def _cmd_history(args: argparse.Namespace) -> int:
+    ledger = resolve_ledger_path(args.ledger)
+    records = query_applications(
+        company=args.company or "",
+        role=args.role or "",
+        limit=args.limit,
+        ledger_path=ledger,
+    )
+    _print_json(
+        {
+            "ledger_path": str(ledger),
+            "count": len(records),
+            "applications": records,
+        }
+    )
     return 0
 
 
@@ -627,6 +646,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_tpl = sub.add_parser("templates", help="List built-in and local custom LaTeX templates")
     p_tpl.set_defaults(func=_cmd_templates)
+
+    p_hist = sub.add_parser("history", help="Inspect Application Ledger snapshots for interview preparation")
+    p_hist.add_argument("--company", help="Filter by target company substring")
+    p_hist.add_argument("--role", help="Filter by target role substring")
+    p_hist.add_argument("--limit", type=int, default=20, help="Maximum applications to return")
+    p_hist.add_argument("--ledger", help="Custom ledger.json path")
+    p_hist.set_defaults(func=_cmd_history)
 
     p_tailor = sub.add_parser(
         "tailor",
