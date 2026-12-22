@@ -14,6 +14,7 @@ Keep one local Master Profile Vault, let your AI agent (Codex, Claude, Cursor, T
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B_%C2%B7_Zero_Deps-059669?style=for-the-badge&labelColor=171717" alt="Python 3.11+ Zero Dependencies"></a>
   <a href="docs/METHODOLOGY.md"><img src="https://img.shields.io/badge/Audit_Gate-8_Locks_%C2%B7_100%25_Symbolic_F1-0f766e?style=for-the-badge&labelColor=171717" alt="8 Deterministic Audit Locks"></a>
   <a href="#working-with-ai-agents-mcp--skillmd"><img src="https://img.shields.io/badge/Protocol-MCP_stdio_%2B_CLI-3957ED?style=for-the-badge&labelColor=171717" alt="MCP stdio + CLI"></a>
+  <a href="https://pypi.org/project/pushrank/"><img src="https://img.shields.io/pypi/v/pushrank?include_prereleases&style=for-the-badge&labelColor=171717&color=3957ED&label=PyPI" alt="PyPI version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-475569?style=for-the-badge&labelColor=171717" alt="License: Apache 2.0"></a>
 </p>
 
