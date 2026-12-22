@@ -136,7 +136,7 @@ pip install --pre pushrank
 pushrank doctor
 ```
 
-`--pre` is needed while PushRank is in alpha (`0.2.0a1`). To track `main` instead:
+`--pre` is needed while PushRank is in alpha (`0.2.0a2`). To track `main` instead:
 
 ```bash
 pip install "git+https://github.com/Antech-Antech-Async/pushrank.git"
@@ -575,7 +575,7 @@ If you use PushRank or its deterministic CV audit rules in tooling, benchmarks, 
   author  = {{Antech-Antech-Async (PushRank)}},
   title   = {PushRank: Agent-Native, Evidence-Grounded CV Tailoring Engine & LaTeX Builder},
   year    = {2026},
-  version = {0.2.0-alpha.1},
+  version = {0.2.0-alpha.2},
   url     = {https://push-rank.com},
   code    = {https://github.com/Antech-Antech-Async/pushrank},
   license = {Apache-2.0}
