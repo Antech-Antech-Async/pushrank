@@ -5,7 +5,7 @@ backend-path = ["."]
 
 [project]
 name = "pushrank"
-version = "0.2.0a2"
+version = "0.2.0a3"
 description = "Agent-native, evidence-grounded CV tailoring engine, MCP server, and deterministic LaTeX/PDF builder"
 readme = "README.md"
 license = "Apache-2.0"

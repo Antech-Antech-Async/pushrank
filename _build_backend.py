@@ -30,6 +30,7 @@ SDIST_INCLUDE = [
     "CODE_OF_CONDUCT.md",
     "SECURITY.md",
     "RELEASING.md",
+    "CHANGELOG.md",
     "src",
     "tests",
     "benchmarks",
@@ -244,7 +245,34 @@ def build_editable(
     config_settings: dict | None = None,
     metadata_directory: str | None = None,
 ) -> str:
-    return build_wheel(wheel_directory, config_settings, metadata_directory)
+    """PEP 660 editable wheel: a `.pth` file that puts ROOT/src on sys.path.
+
+    Edits under src/ take effect immediately, without reinstalling.
+    """
+    _ = config_settings, metadata_directory
+    project = _load_project()
+    dist = _dist_name(project["name"])
+    version = project["version"]
+    wheel_name = f"{dist}-{version}-py3-none-any.whl"
+    dist_info = f"{dist}-{version}.dist-info"
+
+    files: dict[str, bytes] = {
+        f"__editable__.{dist}-{version}.pth": (str(ROOT / "src") + "\n").encode("utf-8"),
+    }
+    for name, data in _dist_info_files(project).items():
+        files[f"{dist_info}/{name}"] = data
+
+    records: list[tuple[str, str, int]] = []
+    with zipfile.ZipFile(Path(wheel_directory) / wheel_name, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for arcname, data in files.items():
+            zf.writestr(arcname, data)
+            records.append((arcname, _hash_bytes(data), len(data)))
+        record_name = f"{dist_info}/RECORD"
+        record_lines = [f"{p},{h},{sz}" for p, h, sz in records]
+        record_lines.append(f"{record_name},,")
+        zf.writestr(record_name, ("\n".join(record_lines) + "\n").encode("utf-8"))
+
+    return wheel_name
 
 
 def get_requires_for_build_wheel(config_settings: dict | None = None) -> list[str]:

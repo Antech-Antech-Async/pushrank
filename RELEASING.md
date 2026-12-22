@@ -11,7 +11,7 @@ anywhere.
    - alpha: `0.2.0a3` → tag `v0.2.0a3`
    - beta / release candidate: `0.2.0b1`, `0.2.0rc1`
    - stable: `0.2.0`, then `0.2.1` for fixes, `0.3.0` for new features
-2. **Bump the version** in all four places, on a branch, and merge via PR:
+2. **Bump the version** in all four places and add a `CHANGELOG.md` entry, on a branch, and merge via PR:
    - `pyproject.toml` → `version = "X"`
    - `src/pushrank/__init__.py` → `__version__ = "X"`
    - `CITATION.cff` → `version:` 
