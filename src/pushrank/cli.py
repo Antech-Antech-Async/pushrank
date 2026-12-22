@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import getpass
 import json
 import os
@@ -602,12 +603,179 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     return 0
 
 
+PYPI_JSON_URL = "https://pypi.org/pypi/pushrank/json"
+DOCS_URL = "https://push-rank.com/docs"
+ISSUES_URL = "https://github.com/Antech-Antech-Async/pushrank/issues"
+
+_EPILOG = f"""\
+getting started:
+  pushrank init --sample                            create a sample Master Profile Vault
+  pushrank setup-agent --target claude --apply      wire PushRank into Claude Desktop (MCP)
+  pushrank doctor                                   check your environment
+
+common commands:
+  pushrank gap --jd job.txt                         classify JD requirements: direct / transferable / gap
+  pushrank audit --spec draft.json                  run the anti-overclaim Audit Gate
+  pushrank build --spec draft.json --out ./out/cv   audit, render LaTeX, compile PDF
+
+more:
+  pushrank help <command>                           detailed help for one command
+  pushrank version --check                          check PyPI for a newer release
+  pushrank completion zsh                           print a shell tab-completion script
+
+docs: {DOCS_URL}
+issues: {ISSUES_URL}
+"""
+
+
+def _parse_version(raw: str) -> tuple[int, ...]:
+    """Order PEP 440 versions like 0.2.0a2 < 0.2.0b1 < 0.2.0rc1 < 0.2.0 without `packaging`."""
+    match = re.match(r"^(\d+(?:\.\d+)*)(?:(a|b|rc)(\d+))?", raw.strip())
+    if not match:
+        return (0,)
+    release = [int(part) for part in match.group(1).split(".")]
+    release += [0] * (3 - len(release))
+    stage_rank = {"a": 0, "b": 1, "rc": 2}.get(match.group(2) or "", 3)
+    return (*release, stage_rank, int(match.group(3) or 0))
+
+
+def _latest_pypi_version(timeout: float = 5.0) -> str:
+    from urllib.request import Request, urlopen
+
+    req = Request(PYPI_JSON_URL, headers={"Accept": "application/json", "User-Agent": "pushrank-cli"})
+    with urlopen(req, timeout=timeout) as resp:  # noqa: S310 (fixed https URL)
+        data = json.loads(resp.read().decode("utf-8"))
+    versions = [v for v, files in data.get("releases", {}).items() if files and not all(f.get("yanked") for f in files)]
+    if not versions:
+        return data["info"]["version"]
+    return max(versions, key=_parse_version)
+
+
+def _cmd_version(args: argparse.Namespace) -> int:
+    info: dict[str, Any] = {
+        "package": "pushrank",
+        "version": __version__,
+        "python": sys.version.split()[0],
+    }
+    if args.check:
+        try:
+            latest = _latest_pypi_version()
+        except Exception as exc:  # network errors, PyPI downtime, offline machines
+            info["latest"] = None
+            info["check_error"] = str(exc)
+        else:
+            info["latest"] = latest
+            info["update_available"] = _parse_version(latest) > _parse_version(__version__)
+
+    if args.json:
+        _print_json(info)
+        return 1 if args.check and info.get("latest") is None else 0
+
+    print(f"pushrank {__version__} (Python {info['python']})")
+    if args.check:
+        if info.get("latest") is None:
+            print(f"Could not reach PyPI: {info['check_error']}", file=sys.stderr)
+            return 1
+        if info["update_available"]:
+            print(f"A newer version is available: {info['latest']}")
+            print("Upgrade with: pip install --upgrade --pre pushrank")
+        else:
+            print("You are on the latest version.")
+    return 0
+
+
+def _subcommands(parser: argparse.ArgumentParser) -> dict[str, argparse.ArgumentParser]:
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            return dict(action.choices)
+    return {}
+
+
+def _suggest(name: str, choices: Sequence[str]) -> str:
+    close = difflib.get_close_matches(name, list(choices), n=1, cutoff=0.6)
+    return f" Did you mean '{close[0]}'?" if close else ""
+
+
+def _cmd_help(args: argparse.Namespace) -> int:
+    parser = build_parser()
+    commands = _subcommands(parser)
+    if not args.topic:
+        parser.print_help()
+        return 0
+    if args.topic not in commands:
+        print(
+            f"pushrank: unknown command '{args.topic}'.{_suggest(args.topic, commands)}\n"
+            "Run 'pushrank help' to see all commands.",
+            file=sys.stderr,
+        )
+        return 2
+    commands[args.topic].print_help()
+    return 0
+
+
+def _completion_script(shell: str) -> str:
+    parser = build_parser()
+    commands = _subcommands(parser)
+    names = " ".join(commands)
+    cases = []
+    for name, sub in commands.items():
+        opts = sorted({opt for action in sub._actions for opt in action.option_strings})
+        if name == "help":
+            words = names
+        elif name == "completion":
+            words = "bash zsh " + " ".join(opts)
+        else:
+            words = " ".join(opts)
+        cases.append(f'        {name}) words="{words}" ;;')
+    body = "\n".join(cases)
+    rc_file = "~/.zshrc" if shell == "zsh" else "~/.bashrc"
+    install_line = f"echo 'eval \"$(pushrank completion {shell})\"' >> {rc_file}"
+    script = f"""\
+# pushrank {shell} completion. Install with:
+#   {install_line}
+_pushrank() {{
+    local cur cmd words
+    cur="${{COMP_WORDS[COMP_CWORD]}}"
+    if [[ $COMP_CWORD -eq 1 ]]; then
+        COMPREPLY=( $(compgen -W "{names} --help --version" -- "$cur") )
+        return
+    fi
+    cmd="${{COMP_WORDS[1]}}"
+    case "$cmd" in
+{body}
+        *) words="" ;;
+    esac
+    if [[ "$cur" == -* || "$cmd" == help || "$cmd" == completion ]]; then
+        COMPREPLY=( $(compgen -W "$words" -- "$cur") )
+    fi
+}}
+complete -o default -F _pushrank pushrank
+"""
+    if shell == "zsh":
+        script = "autoload -U +X compinit && compinit\nautoload -U +X bashcompinit && bashcompinit\n" + script
+    return script
+
+
+def _cmd_completion(args: argparse.Namespace) -> int:
+    sys.stdout.write(_completion_script(args.shell))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pushrank",
         description="PushRank — Agent-native, evidence-grounded CV tailoring engine, MCP server & LaTeX/PDF builder",
+        epilog=_EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    sub = parser.add_subparsers(dest="command", required=True)
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"pushrank {__version__} (Python {sys.version.split()[0]})",
+        help="Show the installed version and exit",
+    )
+    sub = parser.add_subparsers(dest="command", title="commands", metavar="<command>")
 
     p_init = sub.add_parser("init", help="Initialize local Master Profile Vault (~/.pushrank/profile.json)")
     p_init.add_argument("--profile", help="Custom profile.json path")
@@ -701,12 +869,44 @@ def build_parser() -> argparse.ArgumentParser:
     p_doc.add_argument("--profile", help="Custom profile.json path")
     p_doc.set_defaults(func=_cmd_doctor)
 
+    p_ver = sub.add_parser("version", help="Show the installed version (and optionally check PyPI for updates)")
+    p_ver.add_argument("--check", action="store_true", help="Compare with the latest release on PyPI (needs network)")
+    p_ver.add_argument("--json", action="store_true", help="Print machine-readable JSON")
+    p_ver.set_defaults(func=_cmd_version)
+
+    p_help = sub.add_parser("help", help="Show help for PushRank or for one command")
+    p_help.add_argument("topic", nargs="?", metavar="<command>", help="Command to describe, e.g. build")
+    p_help.set_defaults(func=_cmd_help)
+
+    p_comp = sub.add_parser("completion", help="Print a bash or zsh tab-completion script")
+    p_comp.add_argument("shell", choices=("bash", "zsh"))
+    p_comp.set_defaults(func=_cmd_completion)
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
+    argv = list(sys.argv[1:] if argv is None else argv)
+
+    if not argv:
+        parser.print_help()
+        return 0
+
+    first = argv[0]
+    commands = _subcommands(parser)
+    if not first.startswith("-") and first not in commands:
+        print(
+            f"pushrank: unknown command '{first}'.{_suggest(first, commands)}\n"
+            "Run 'pushrank help' to see all commands.",
+            file=sys.stderr,
+        )
+        return 2
+
     args = parser.parse_args(argv)
+    if getattr(args, "func", None) is None:
+        parser.print_help()
+        return 0
     try:
         return int(args.func(args))
     except SchemaError as exc:

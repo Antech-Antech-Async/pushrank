@@ -482,6 +482,15 @@ Your career history is stored locally in `~/.pushrank/profile.json` (`schema_ver
 | `pushrank mcp` | Local stdio | Starts the JSON-RPC 2.0 MCP server over `stdin`/`stdout` | `--profile`, `--output-dir` |
 | `pushrank setup-byok` | Offline | Saves optional OpenRouter, Ollama, or custom OpenAI-compatible CLI config to `~/.config/pushrank/byok.env` (`0600`) | `--provider`, `--endpoint`, `--model`, `--api-key-env`, `--timeout`, `--env-file` |
 | `pushrank tailor` | Interactive BYOK | End-to-end CLI flow: JD gap dialog → template prompt → explicit consent → BYOK draft → Audit Gate → LaTeX/PDF | `--jd`, `--jd-text`, `--role`, `--company`, `--template`, `--paper`, `--pages`, `--out`, `--model`, `--approve-send`, `--non-interactive`, `--no-pdf` |
+| `pushrank version` | Offline / network | Prints the installed version; `--check` compares with the latest PyPI release (also `pushrank --version` / `-V`) | `--check`, `--json` |
+| `pushrank help` | Offline | Shows the command overview, or detailed help for one command (`pushrank help build`); `pushrank` alone does the same | `<command>` |
+| `pushrank completion` | Offline | Prints a bash or zsh tab-completion script | `bash`, `zsh` |
+
+Mistyped commands get a suggestion (`pushrank biuld` → *Did you mean 'build'?*). To enable tab completion:
+
+```bash
+echo 'eval "$(pushrank completion zsh)"' >> ~/.zshrc    # or: bash >> ~/.bashrc
+```
 
 ### Environment Variables
 
