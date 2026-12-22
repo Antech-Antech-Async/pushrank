@@ -79,7 +79,7 @@ flowchart LR
     subgraph L2["Layer II · PushRank Deterministic Core (Zero External Deps)"]
         VAULT[("Local Master Profile Vault<br/>~/.pushrank/profile.json")]
         MATCH["3-Tier Gap Matcher<br/>Direct · Transferable · Gap"]
-        GATE["7-Lock Audit Gate<br/>Identity · Metric · Tool · Role<br/>Scope · Status · Exclusion"]
+        GATE["8-Lock Audit Gate<br/>Identity · Metric · Tool · Role<br/>Scope · Status · Exclusion"]
     end
 
     subgraph L3["Layer III · Local Document & QA Engine"]
@@ -103,7 +103,7 @@ flowchart LR
 | Layer | Component | Responsibility | Network / API Key |
 |:-:|---|---|---|
 | **I** | **AI Agent Host** (or CLI BYOK) | Reads JD, runs brief gap & template dialog, translates (e.g. ID → EN), proposes `ResumeSpec` JSON referencing Vault IDs | Uses your existing AI agent (Zero BYOK in MCP mode) |
-| **II** | **PushRank Core** (`vault`, `matcher`, `auditor`) | Persists confirmed facts locally, classifies JD gaps, enforces all 7 anti-overclaim locks, builds provenance table | **100% offline & deterministic** |
+| **II** | **PushRank Core** (`vault`, `matcher`, `auditor`) | Persists confirmed facts locally, classifies JD gaps, enforces all 8 anti-overclaim locks, builds provenance table | **100% offline & deterministic** |
 | **III** | **LaTeX & QA Engine** (`latex`) | Escapes special characters, injects locked identity/contact info, compiles local PDF without `--shell-escape`, checks ATS text & pagination | **100% local** |
 
 > Full interactive documentation, workflow diagrams, and schema reference are also published at **[push-rank.com/docs](https://push-rank.com/docs)**.
@@ -231,7 +231,7 @@ pushrank tailor --jd examples/sample_jd.txt --role "Backend Engineer" --company 
 
 3. **Brief user confirmation dialog.** Before drafting, the user confirms (or skips) any genuine missing experience gaps and chooses a template (`general` default, `harvard`, `mit`, or a custom `.tex` path). Any newly confirmed facts are persisted back into `~/.pushrank/profile.json` via `save_evidence` (`user_confirmed: true`) so you never have to repeat yourself on future applications.
 4. **Draft `ResumeSpec` JSON.** The AI agent (or CLI BYOK model) selects relevant `entry_id`s, rewrites/translates concise achievement bullets targeting the JD, and attaches `evidence_ids` to every single bullet. Company names, titles, periods, schools, and GPAs are **not** copied from the LLM — they are looked up by ID from the Vault.
-5. **Enforce the 7-Lock Audit Gate (`audit_resume_spec`).** Every `build_resume` call automatically executes the full deterministic Audit Gate before rendering. If any lock fails (`error_count > 0`), compilation is **hard-blocked** (exit `1`) with structured violation objects; the agent fixes violations silently and re-runs until `passed: true`.
+5. **Enforce the 8-Lock Audit Gate (`audit_resume_spec`).** Every `build_resume` call automatically executes the full deterministic Audit Gate before rendering. If any lock fails (`error_count > 0`), compilation is **hard-blocked** (exit `1`) with structured violation objects; the agent fixes violations silently and re-runs until `passed: true`.
 6. **Compile LaTeX + run Visual & ATS QA (`build_resume_artifacts`).** PushRank escapes LaTeX special characters (`C++`, `C#`, `30%`, `R&D`, `$1.2M`, `node_modules`), injects local contact PII at render time, compiles in an isolated temporary directory without `--shell-escape`, extracts PDF text to verify ATS readability, renders PNG previews, and evaluates vertical ink fill, bottom whitespace, orphan headings, and `Overfull \hbox` warnings.
 
 ---
@@ -288,7 +288,7 @@ In MCP mode, **no external API key or BYOK config is required**. Your existing A
 | `get_profile` | Tool | Yes | Reads `~/.pushrank/profile.json`. Strips contact PII (`email`, `phone`, `links`) by default (`include_contact_pii: false`). |
 | `analyze_job_gap` | Tool | Yes | Accepts `job_description` and `max_questions` (0–5). Returns `direct`/`transferable`/`gap` breakdown, `missing_tools`, skippable questions, and `available_templates`. |
 | `save_evidence` | Tool | No | Persists a confirmed fact into `experience`, `leadership`, or `projects`. Hard-rejects if `user_confirmed` is not `true`. |
-| `audit_draft` | Tool | Yes | Runs all 7 Audit Gate locks on a proposed `ResumeSpec` JSON and returns violations + side-by-side `provenance` rows. |
+| `audit_draft` | Tool | Yes | Runs all 8 Audit Gate locks on a proposed `ResumeSpec` JSON and returns violations + side-by-side `provenance` rows. |
 | `build_resume` | Tool | No | Runs Audit Gate → renders LaTeX (`general`/`harvard`/`mit` or `custom_template_path`) → compiles PDF → runs visual/ATS QA → records immutable snapshot in Application Ledger. Restricts `output_dir` and `custom_template_path` strictly inside `$HOME`. |
 | `list_applications` | Tool | Yes | Queries `~/.pushrank/applications/ledger.json` by optional `company`/`role` filter to retrieve past submitted CV snapshots, `spec_sha256`, and exact `evidence_ids_used` for interview preparation. |
 | `tailor_cv` | Prompt | — | Turnkey interactive workflow prompt taking `job_description` (required) and optional `template`. |

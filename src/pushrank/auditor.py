@@ -668,7 +668,13 @@ def audit_resume_spec(
     # Allowed skills corpus (confirmed profile skills + all confirmed evidence text)
     profile_skills_corpus = " ".join(profile.skills.all_confirmed_skills()).lower()
 
-    # 1. Placeholder Lock on identity & summary
+    # The gate has 8 blocking locks:
+    #   L1 Identity & Traceability   L2 Context-Aware Metric   L3 Unlisted-Tool & Skill
+    #   L4 Domain Entity & Standard  L5 Role-Escalation        L6 Scope-vs-Outcome
+    #   L7 Project Status & Prestige (7a/7b)                    L8 Exclusion & Placeholder
+    # Hireability lints, expiry and caution notes are non-blocking warnings.
+
+    # 1. Lock 8 (placeholder): identity & summary
     if _PLACEHOLDER_RE.search(profile.identity.full_name) or _PLACEHOLDER_RE.search(
         profile.identity.email
     ):
@@ -689,6 +695,7 @@ def audit_resume_spec(
                 message="Resume summary still contains placeholder text.",
             )
         )
+    # Lock 8 (exclusion): summary
     if spec.summary:
         ex_hit = _check_excluded(spec.summary, excluded, overrides)
         if ex_hit:
@@ -701,7 +708,7 @@ def audit_resume_spec(
                 )
             )
 
-    # 2. Validate Skills in spec against Master Profile (no invented tech tools or domain entities)
+    # 2. Locks 3 & 4: validate skills in spec against Master Profile (no invented tools or domain entities)
     entry_meta_corpus = [
         f"{e.role} {e.organization}".lower() for e in (*profile.experience, *profile.leadership)
     ] + [f"{p.name} {p.project_type}".lower() for p in profile.projects]
@@ -739,7 +746,7 @@ def audit_resume_spec(
                         )
                     )
 
-    # 3. Validate Education / Honors / Credentials IDs (Identity Lock)
+    # 3. Lock 1: validate Education / Honors / Credentials IDs (Identity Lock)
     for edu_id in spec.education_ids:
         if edu_id not in edu_by_id:
             errors.append(
@@ -812,6 +819,7 @@ def audit_resume_spec(
                 else f"{entry.role} @ {entry.organization}"
             )
 
+            # Lock 8 (exclusion): whole entry
             ex_hit = _check_excluded(entry_label, excluded, overrides)
             if ex_hit:
                 errors.append(
@@ -842,6 +850,7 @@ def audit_resume_spec(
                 loc = f"{section_name}.{block.entry_id}.bullet[{b_idx}]"
                 bullet_errors_before = len(errors)
 
+                # Lock 8 (placeholder / exclusion): bullet text
                 if _PLACEHOLDER_RE.search(bullet.text):
                     errors.append(
                         AuditViolation(
@@ -863,7 +872,7 @@ def audit_resume_spec(
                         )
                     )
 
-                # Traceability Lock
+                # Lock 1: Identity & Traceability Lock
                 if not bullet.evidence_ids:
                     errors.append(
                         AuditViolation(
