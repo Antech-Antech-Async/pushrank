@@ -727,3 +727,59 @@ def test_v03_cross_domain_methodology_benchmark_regression():
     assert v03["f1"] == 1.0
     # Explicitly verify semantic boundary honesty (not falsely over-claiming)
     assert v03["semantic_boundary_total"] == 4
+
+
+def test_cli_general_commands(capsys, monkeypatch):
+    import pytest
+
+    from pushrank import __version__
+    from pushrank import cli as cli_mod
+
+    # No arguments: help, not an argparse error
+    assert cli_main([]) == 0
+    assert "<command>" in capsys.readouterr().out
+
+    # --version / -V exit via argparse with code 0
+    for flag in ("--version", "-V"):
+        with pytest.raises(SystemExit) as exc:
+            cli_main([flag])
+        assert exc.value.code == 0
+        assert f"pushrank {__version__}" in capsys.readouterr().out
+
+    assert cli_main(["version"]) == 0
+    assert capsys.readouterr().out.startswith(f"pushrank {__version__}")
+
+    # help <command> and typo suggestions
+    assert cli_main(["help", "build"]) == 0
+    assert "--spec" in capsys.readouterr().out
+    assert cli_main(["help", "biuld"]) == 2
+    assert "Did you mean 'build'?" in capsys.readouterr().err
+    assert cli_main(["biuld"]) == 2
+    assert "Did you mean 'build'?" in capsys.readouterr().err
+
+    # version --check without touching the network
+    monkeypatch.setattr(cli_mod, "_latest_pypi_version", lambda timeout=5.0: "99.0.0")
+    assert cli_main(["version", "--check", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["latest"] == "99.0.0" and report["update_available"] is True
+
+    def offline(timeout=5.0):
+        raise OSError("offline")
+
+    monkeypatch.setattr(cli_mod, "_latest_pypi_version", offline)
+    assert cli_main(["version", "--check"]) == 1
+    assert "Could not reach PyPI" in capsys.readouterr().err
+
+    # completion scripts list every command
+    assert cli_main(["completion", "bash"]) == 0
+    script = capsys.readouterr().out
+    assert "complete -o default -F _pushrank pushrank" in script
+    for name in ("build", "doctor", "version", "help", "completion"):
+        assert f"{name})" in script
+
+
+def test_cli_version_ordering():
+    from pushrank.cli import _parse_version
+
+    ordered = ["0.2.0a1", "0.2.0a2", "0.2.0b1", "0.2.0rc1", "0.2.0", "0.2.1", "0.10.0", "1.0"]
+    assert sorted(ordered, key=_parse_version) == ordered
