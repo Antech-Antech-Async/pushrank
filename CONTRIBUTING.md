@@ -21,3 +21,7 @@ PushRank is an open-source, agent-native CV tailoring engine (`Apache-2.0`). Con
 PYTHONPATH=src pytest tests/ -v
 ruff check src tests _build_backend.py
 ```
+
+## Releasing (maintainers)
+
+See [RELEASING.md](RELEASING.md) for how versions are bumped and published to PyPI.

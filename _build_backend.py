@@ -29,6 +29,7 @@ SDIST_INCLUDE = [
     "CONTRIBUTING.md",
     "CODE_OF_CONDUCT.md",
     "SECURITY.md",
+    "RELEASING.md",
     "src",
     "tests",
     "benchmarks",
