@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use PushRank or its deterministic CV audit rules in research or tooling, please cite it as below."
 title: "PushRank: Agent-Native, Evidence-Grounded CV Tailoring Engine & LaTeX Builder"
-version: 0.2.0-alpha.2
+version: 0.2.0-alpha.3
 license: Apache-2.0
 url: "https://push-rank.com"
 repository-code: "https://github.com/Antech-Antech-Async/pushrank"

@@ -26,7 +26,7 @@ Keep one local Master Profile Vault, let your AI agent (Codex, Claude, Cursor, T
 
 Paste a job description into a general-purpose AI chat and ask it to tailor your resume. Ten seconds later, it invents `AWS` and `Kubernetes` experience you never had, upgrades *"assisted with PostgreSQL migrations"* into *"Orchestrated enterprise database architecture"*, turns *"served 500K monthly transactions"* into *"Grew transactions to 500K"*, drops a verified project you forgot to re-paste, and outputs a PDF with an orphan heading stranded at the bottom of page 1.
 
-**PushRank** separates language generation from truth verification and document engineering. Your AI agent handles reading the job description, asking brief gap-clarification questions, translating, and phrasing bullets. PushRank owns the persistent local **Master Profile Vault** (`~/.pushrank/profile.json`), classifies requirements into **Direct**, **Transferable**, and **Gap**, refuses every ungrounded metric, invented tool, inflated verb, or excluded item through a **7-lock deterministic Audit Gate**, and compiles clean single-column LaTeX (`general`, `harvard`, `mit`, or your own custom `.tex`) into an ATS-verified PDF with PNG page previews and a side-by-side claim provenance report.
+**PushRank** separates language generation from truth verification and document engineering. Your AI agent handles reading the job description, asking brief gap-clarification questions, translating, and phrasing bullets. PushRank owns the persistent local **Master Profile Vault** (`~/.pushrank/profile.json`), classifies requirements into **Direct**, **Transferable**, and **Gap**, refuses every ungrounded metric, invented tool, inflated verb, or excluded item through an **8-lock deterministic Audit Gate**, and compiles clean single-column LaTeX (`general`, `harvard`, `mit`, or your own custom `.tex`) into an ATS-verified PDF with PNG page previews and a side-by-side claim provenance report.
 
 ```text
 $ pushrank audit --spec draft_with_overclaims.json
@@ -137,7 +137,7 @@ pip install --pre pushrank
 pushrank doctor
 ```
 
-`--pre` is needed while PushRank is in alpha (`0.2.0a2`). To track `main` instead:
+`--pre` is needed while PushRank is in alpha (`0.2.0a3`). To track `main` instead:
 
 ```bash
 pip install "git+https://github.com/Antech-Antech-Async/pushrank.git"
@@ -262,7 +262,7 @@ The Audit Gate lives in [`src/pushrank/auditor.py`](src/pushrank/auditor.py) (`a
 | JD line: *"Plan go-to-market campaigns and go through weekly customer interviews"* | Gap analysis tool detection | **Clean (0 false positives)** | Strict boundary matching prevents `"go-to-market"` from triggering `golang` |
 
 > [!TIP]
-> **Why structural locks instead of cosine/lexical overlap?** Earlier prototypes rejected honest Indonesian-to-English translations in non-tech roles because English words did not overlap lexically with Indonesian source facts, while still missing subtle overclaims like adding `"AWS"` or changing `"assisted"` to `"orchestrated"`. PushRank's 7 locks verify the exact axes where resume hallucinations actually happen — numbers, tools, authority verbs, causality, project status, identity, and exclusions — while leaving phrasing and translation free for your AI agent.
+> **Why structural locks instead of cosine/lexical overlap?** Earlier prototypes rejected honest Indonesian-to-English translations in non-tech roles because English words did not overlap lexically with Indonesian source facts, while still missing subtle overclaims like adding `"AWS"` or changing `"assisted"` to `"orchestrated"`. PushRank's 8 locks verify the exact axes where resume hallucinations actually happen — numbers, tools, authority verbs, causality, project status, identity, and exclusions — while leaving phrasing and translation free for your AI agent.
 
 ---
 
@@ -474,7 +474,7 @@ Your career history is stored locally in `~/.pushrank/profile.json` (`schema_ver
 | `pushrank init` | Offline | Creates `~/.pushrank/profile.json` interactively, from synthetic sample, or from plain-text CV | `--sample`, `--from-cv`, `--name`, `--email`, `--non-interactive`, `--force`, `--profile` |
 | `pushrank profile` | Offline | Prints Vault entry counts, confirmed fact counts, and preferences | `--profile` |
 | `pushrank gap` | Offline | Runs 3-tier JD gap analysis (`direct` / `transferable` / `gap`) + skippable questions | `--jd`, `--jd-text`, `--max-questions`, `--profile` |
-| `pushrank audit` | Offline | Runs the 7-lock deterministic Audit Gate on a `ResumeSpec` JSON (exits `1` on violations) | `--spec`, `--profile` |
+| `pushrank audit` | Offline | Runs the 8-lock deterministic Audit Gate on a `ResumeSpec` JSON (exits `1` on violations) | `--spec`, `--profile` |
 | `pushrank build` | Offline | Runs Audit Gate → renders LaTeX → compiles local PDF + visual/ATS QA | `--spec`, `--template`, `--paper letter\|a4`, `--out`, `--no-pdf`, `--profile` |
 | `pushrank templates` | Offline | Lists built-in + `~/.pushrank/templates/*.tex` templates and detected TeX compiler | — |
 | `pushrank history` | Offline | Queries `~/.pushrank/applications/ledger.json` for past CV snapshots and claimed `evidence_ids` | `--company`, `--role`, `--limit`, `--ledger` |
@@ -585,7 +585,7 @@ If you use PushRank or its deterministic CV audit rules in tooling, benchmarks, 
   author  = {{Antech-Antech-Async (PushRank)}},
   title   = {PushRank: Agent-Native, Evidence-Grounded CV Tailoring Engine & LaTeX Builder},
   year    = {2026},
-  version = {0.2.0-alpha.2},
+  version = {0.2.0-alpha.3},
   url     = {https://push-rank.com},
   code    = {https://github.com/Antech-Antech-Async/pushrank},
   license = {Apache-2.0}
