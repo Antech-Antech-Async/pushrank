@@ -1,6 +1,6 @@
 name: Release to PyPI
 
-# Runs when a GitHub Release is published (e.g. tag v0.2.0a1).
+# Runs when a GitHub Release is published (e.g. tag v0.2.0a2).
 # Uses PyPI Trusted Publishing (OIDC): no API token stored in GitHub secrets.
 
 on:
