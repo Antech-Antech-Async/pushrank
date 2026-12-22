@@ -113,7 +113,7 @@ flowchart LR
 
 | Capability | Details |
 |---|---|
-| **Pure Python 3.11+, zero runtime dependencies** | Ships with `dependencies = []` and a custom stdlib PEP 517 build backend ([`_build_backend.py`](_build_backend.py)). No PyPI supply-chain bloat, no framework lock-in, installs in seconds. |
+| **Pure Python 3.11+, zero runtime dependencies** | Ships with `dependencies = []` and a custom stdlib PEP 517 build backend that builds both sdist and wheel ([`_build_backend.py`](_build_backend.py)). No PyPI supply-chain bloat, no framework lock-in, installs in seconds. |
 | **Agent-native MCP server (`stdio`) + `SKILL.md` kit** | Exposes 6 JSON-RPC 2.0 tools (`init_profile`, `get_profile`, `analyze_job_gap`, `save_evidence`, `audit_draft`, `build_resume`) and 1 turnkey prompt (`tailor_cv`) supporting MCP protocol versions `2025-03-26` and `2024-11-05`. Zero BYOK setup needed when connected to Codex, Claude Desktop, Claude Code, Cursor, or T3 Code. |
 | **One-command safe host registration** | `pushrank setup-agent --target codex\|claude\|cursor --apply` installs `SKILL.md` and safely merges the `pushrank` MCP entry into existing TOML/JSON host configs without overwriting your other MCP servers. |
 | **8 deterministic anti-overclaim locks + hireability lint** | Enforces Identity, Context-Aware Metric, Tech Tool, Cross-Domain Standard/Acronym (`ISO 9001`, `SCADA`, `HIPAA`, `IFRS 16`, `Six Sigma`), Role-Escalation, Scope-vs-Outcome, Project Status & Prestige/Audience, and Exclusion/Placeholder locks before rendering, plus non-blocking recruiter readability lints. |
@@ -132,8 +132,14 @@ flowchart LR
 ### 1. Install & verify environment
 
 ```bash
-pip install "git+https://github.com/Antech-Antech-Async/pushrank.git"
+pip install --pre pushrank
 pushrank doctor
+```
+
+`--pre` is needed while PushRank is in alpha (`0.2.0a1`). To track `main` instead:
+
+```bash
+pip install "git+https://github.com/Antech-Antech-Async/pushrank.git"
 ```
 
 Or install from a local clone:
@@ -547,7 +553,7 @@ python3 benchmarks/eval_methodology.py --json-out benchmarks/results.json
 | [`benchmarks/`](benchmarks/) | 36-case synthetic cross-domain corpus ([`cases.json`](benchmarks/cases.json)), evaluation harness ([`eval_methodology.py`](benchmarks/eval_methodology.py)), and reproducible JSON output ([`results.json`](benchmarks/results.json)) |
 | [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) | Formal two-tier verification specification, empirical evaluation, and explicit symbolic scope boundaries |
 | [`examples/`](examples/) | Synthetic job description ([`sample_jd.txt`](examples/sample_jd.txt)) and audited spec ([`sample_spec.json`](examples/sample_spec.json)) |
-| [`_build_backend.py`](_build_backend.py) | Zero-dependency stdlib PEP 517 wheel/editable build backend |
+| [`_build_backend.py`](_build_backend.py) | Zero-dependency stdlib PEP 517 sdist/wheel/editable build backend |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | GitHub Actions matrix CI (Python 3.11 & 3.12, Ruff + pytest) |
 
 ---
