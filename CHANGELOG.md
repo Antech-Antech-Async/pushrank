@@ -3,6 +3,14 @@
 All notable changes to PushRank are listed here. Versions follow
 [PEP 440](https://peps.python.org/pep-0440/); see [RELEASING.md](RELEASING.md).
 
+## Unreleased
+
+### Fixed
+- README: the remaining four places that described a 7-lock Audit Gate (architecture
+  diagram, mode table, workflow step, `audit_draft` MCP tool) now say 8, matching the
+  engine. Only the v0.2 benchmark baseline is still described as 7-lock.
+- `auditor.py` comments label all 8 locks (Lock 8, Exclusion & Placeholder, was unlabelled).
+
 ## 0.2.0a3 — 2026-12-22
 
 ### Added
@@ -19,7 +27,8 @@ All notable changes to PushRank are listed here. Versions follow
 ### Fixed
 - `pip install -e .` is now a real editable install: edits under `src/` take effect
   without reinstalling (previously the package was copied into site-packages).
-- README consistently describes the Audit Gate as 8 locks (three places said 7).
+- README: three of the places that still said the Audit Gate has 7 locks now say 8
+  (four more were missed; fixed in the next release).
 
 ## 0.2.0a2 — 2026-12-22
 
